@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Welfare Assessment</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- agentation: shim Node's `process` (the bundle reads process.env.NODE_ENV) -->
+<script>window.process = window.process || { env: { NODE_ENV: "production" } };</script>
+<!-- agentation: import map so the local ESM build can resolve react/react-dom -->
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@18.3.1",
+    "react/jsx-runtime": "https://esm.sh/react@18.3.1/jsx-runtime",
+    "react-dom": "https://esm.sh/react-dom@18.3.1?external=react",
+    "react-dom/client": "https://esm.sh/react-dom@18.3.1/client?external=react",
+    "agentation": "./agentation/dist/index.mjs"
+  }
+}
+</script>
+<style>
+:root{
+  --bg:#EFF5F2; --surface:#FFFFFF; --display-primary:#E8F4F2; --display-secondary:#DDEBE9;
+  --neutral-primary:#171A1C; --on-secondary-cont:#1F415B; --on-primary-cont:#1F515B;
+  --on-surface-variant:#44544A; --surface-variant:#414941; --neutral-secondary:#7A8684; --stat-text:#2B362F;
+  --on-surface-green:#006D35;
+  --neutral-05:rgba(0,0,0,0.05); --neutral-08:rgba(0,0,0,0.08);
+  --font:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --r-sm:8px; --r-md:10px; --r-lg:12px; --r-xl:16px;
+  --shadow-card:0px 2px 12px 0px rgba(0,0,0,0.05);
+  --shadow-seg:0px 2px 7px 0px rgba(20,61,46,0.12);
+  --shadow-hero:0 1px 2px rgba(20,61,46,.04),0 10px 28px rgba(20,61,46,.07);
+  --field-bg:#F2F8F5; --field-bd:#DBEAE2; --field-ph:#8AA298;
+  --sel-bg:#E2F4E8; --sel-bd:#9FD9A8; --sel-pill:#D6F0DC; --sel-pill-t:#0B5733;
+  --ok-t:#06794A; --ok-bg:#E1F9ED; --warn-t:#9A6700; --warn-bg:#FEF3D6; --risk-t:#C0392B; --risk-bg:#FDE4E1; --neg:#E93353;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+svg{width:18px;height:18px;flex-shrink:0;display:inline-block;vertical-align:middle;}
+body{font-family:var(--font);background:var(--bg);color:var(--on-surface-variant);min-height:100vh;}
+.phone{position:relative;width:100%;height:100vh;height:100dvh;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;}
+.app{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column;}
+.screen{flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0;}
+.grow{flex:1;min-width:0;} .muted{color:var(--neutral-secondary);} .hidden{display:none!important;}
+.flexbtw{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.gap8{display:flex;flex-direction:column;gap:8px;} .gap10{display:flex;flex-direction:column;gap:10px;} .gap12{display:flex;flex-direction:column;gap:12px;}
+
+/* white stat header (mint page, white card) */
+.teal-hd{background:var(--surface);padding:20px 16px 14px;border-bottom:1px solid var(--neutral-05);box-shadow:var(--shadow-card);position:sticky;top:0;z-index:20;}
+.teal-hd .topline{display:flex;align-items:center;gap:12px;}
+.teal-hd h1{font-size:24px;font-weight:600;margin:0;color:var(--neutral-primary);}
+.teal-hd .sub{font-size:13px;color:var(--neutral-secondary);margin:3px 0 0;}
+.statcard{margin-top:14px;background:#1F515B;border-radius:var(--r-lg);padding:14px;display:flex;}
+.statcard .cell{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;}
+.statcard .cell+.cell{border-left:1px solid rgba(255,255,255,.14);}
+.statcard .n{font-size:26px;font-weight:400;color:#52F990;}
+.statcard .l{font-size:11.5px;color:#fff;font-weight:400;text-align:center;}
+
+.iconbtn{width:38px;height:38px;border-radius:50%;border:0;background:var(--neutral-05);color:var(--on-secondary-cont);display:grid;place-items:center;cursor:pointer;flex-shrink:0;}
+.iconbtn:active{transform:scale(.94);} .iconbtn svg{width:20px;height:20px;}
+
+/* tabs */
+.tabs{display:flex;background:#fff;border-bottom:1px solid var(--neutral-05);}
+.tab{position:relative;flex:1;height:46px;border:0;background:none;font:500 14.5px/1 var(--font);color:var(--surface-variant);cursor:pointer;}
+.tab.active{color:#37BD69;}
+.tab.active::after{content:"";position:absolute;bottom:0;left:0;right:0;height:3px;background:#37BD69;border-radius:3px 3px 0 0;}
+
+/* light segmented stat card (detail) */
+.seg-card{background:#fff;border:1px solid var(--neutral-05);box-shadow:var(--shadow-card);border-radius:var(--r-lg);padding:6px;display:flex;gap:4px;margin:14px 16px 0;}
+.seg-card .s{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0;border-radius:9px;cursor:pointer;color:var(--neutral-secondary);}
+.seg-card .s.active{background:var(--display-primary);color:var(--on-primary-cont);}
+.seg-card .s .n{font:700 17px var(--font);color:var(--on-surface-green);} .seg-card .s .l{font:500 11px var(--font);}
+
+.body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:10px;padding:14px 16px;}
+.body>*{flex-shrink:0;}
+.body::-webkit-scrollbar{width:0;}
+.eyebrow{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:700;color:var(--neutral-secondary);text-transform:uppercase;letter-spacing:.5px;margin:8px 2px 2px;}
+.sub-label{font-size:12px;font-weight:700;color:var(--neutral-secondary);text-transform:uppercase;letter-spacing:.4px;margin:6px 2px 0;}
+
+.card{background:#fff;border-radius:var(--r-lg);padding:15px;box-shadow:var(--shadow-card);}
+.card.press:active{transform:scale(.992);}
+.descline{font:400 13px var(--font);color:var(--on-surface-variant);line-height:1.45;}
+
+/* list rows (home/detail) */
+.lrow{display:flex;align-items:center;gap:12px;padding:15px;background:#fff;border-radius:var(--r-lg);box-shadow:var(--shadow-card);cursor:pointer;}
+.lrow:active{transform:scale(.994);}
+.lrow .nm{font:500 16px var(--font);color:var(--neutral-primary);}
+.lrow .mt{font:400 12px var(--font);color:var(--neutral-secondary);margin-top:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.lrow .cnt{font:600 13px var(--font);color:var(--on-surface-green);background:var(--display-primary);padding:3px 9px;border-radius:100px;flex-shrink:0;}
+.chev{color:var(--neutral-secondary);} .dot-cat{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+
+.search{display:flex;align-items:center;gap:9px;background:#fff;border-radius:var(--r-md);padding:11px 13px;color:var(--neutral-secondary);font:400 14px var(--font);box-shadow:var(--shadow-card);}
+.searchrow{display:flex;gap:10px;align-items:stretch;}
+.searchrow .search{flex:1;}
+.filt-btn{flex-shrink:0;width:46px;border:0;border-radius:var(--r-md);background:#fff;box-shadow:var(--shadow-card);color:var(--on-secondary-cont);display:grid;place-items:center;cursor:pointer;}
+.filt-btn:active{transform:scale(.96);}
+.filt-btn.on{background:var(--on-surface-green);color:#fff;}
+.filt-btn svg{width:20px;height:20px;}
+.search svg{color:var(--on-surface-green);}
+.search input{flex:1;border:0;outline:0;background:none;font:400 14px var(--font);color:var(--on-surface-variant);}
+
+.chip-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0;}
+.chip-row::-webkit-scrollbar{display:none;}
+.chip{flex-shrink:0;padding:7px 13px;border-radius:100px;border:1px solid var(--neutral-08);background:#fff;color:var(--on-secondary-cont);font:500 12.5px var(--font);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+.chip.active{background:var(--on-surface-green);color:#fff;border-color:transparent;}
+.chip.dash{border-style:dashed;color:var(--on-surface-green);border-color:var(--sel-bd);background:#fff;}
+
+/* form fields (mint) */
+.field{display:flex;flex-direction:column;gap:6px;} .field+.field{margin-top:14px;}
+.field>label{font:600 12px var(--font);color:var(--neutral-secondary);} .req{color:var(--neg);}
+.input,.textarea,.select{width:100%;border:1px solid var(--field-bd);border-radius:var(--r-md);padding:13px;font:500 14px var(--font);color:var(--on-secondary-cont);background:var(--field-bg);outline:0;}
+.input::placeholder,.textarea::placeholder{color:var(--field-ph);font-weight:400;}
+.input:focus,.textarea:focus,.select:focus{border-color:var(--on-surface-green);background:#fff;}
+.textarea{resize:none;min-height:70px;line-height:1.45;}
+.select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237A8684' stroke-width='2'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;}
+.hint{font:400 11.5px var(--font);color:var(--neutral-secondary);}
+
+.toggle{position:relative;width:46px;height:28px;flex-shrink:0;cursor:pointer;}
+.toggle input{display:none;}
+.toggle .track{position:absolute;inset:0;background:var(--neutral-08);border-radius:100px;transition:background .2s;}
+.toggle .knob{position:absolute;top:3px;left:3px;width:22px;height:22px;background:#fff;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s;}
+.toggle input:checked + .track{background:var(--on-surface-green);}
+.toggle input:checked + .track + .knob{transform:translateX(18px);}
+
+.cta{width:100%;padding:14px 0;border:0;border-radius:var(--r-lg);background:var(--on-surface-green);color:#fff;font:600 15px var(--font);box-shadow:var(--shadow-seg);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;}
+.cta:active{transform:scale(.99);} .cta.disabled,.cta:disabled{background:#B7C7C1;box-shadow:none;cursor:not-allowed;}
+.btn-ghost{width:100%;padding:13px 0;border:1.5px solid var(--neutral-05);border-radius:var(--r-lg);background:#fff;color:var(--on-secondary-cont);font:600 15px var(--font);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;}
+.btn-ghost.danger{color:var(--neg);}
+.add-link{font:600 13.5px var(--font);color:var(--on-surface-green);cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:4px 0;}
+.kebab{color:var(--neutral-secondary);cursor:pointer;padding:4px;flex-shrink:0;}
+.fab{position:absolute;right:16px;bottom:18px;z-index:30;height:54px;padding:0 20px 0 18px;border:0;border-radius:16px;background:var(--on-surface-green);color:#fff;font:600 15px var(--font);box-shadow:0 8px 20px rgba(0,109,53,.36);cursor:pointer;display:inline-flex;align-items:center;gap:9px;}
+.fab:active{transform:scale(.95);}
+.fab.round{width:56px;height:56px;padding:0;border-radius:50%;justify-content:center;gap:0;}
+.fab.round svg{width:24px;height:24px;}
+
+.status{font:700 10.5px var(--font);padding:4px 9px;border-radius:100px;display:inline-flex;align-items:center;gap:5px;}
+.status.draft{background:var(--warn-bg);color:var(--warn-t);} .status.active{background:var(--ok-bg);color:var(--ok-t);} .status.archived{background:var(--neutral-05);color:var(--neutral-secondary);}
+.status .dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
+.pill{font:600 11px var(--font);padding:3px 9px;border-radius:100px;background:var(--neutral-05);color:var(--on-secondary-cont);display:inline-flex;align-items:center;gap:5px;}
+.pill.v{background:var(--display-primary);color:var(--on-primary-cont);}
+.type-badge{font:600 10.5px var(--font);padding:2px 8px;border-radius:6px;background:var(--display-primary);color:var(--on-primary-cont);}
+
+.select-row{display:flex;align-items:center;gap:12px;padding:13px 14px;background:#fff;border:1.5px solid var(--neutral-05);border-radius:var(--r-md);cursor:pointer;}
+.select-row.sel{border-color:var(--sel-bd);background:var(--sel-bg);}
+.tick{width:22px;height:22px;border-radius:6px;border:2px solid var(--neutral-08);display:grid;place-items:center;flex-shrink:0;color:#fff;}
+.tick.radio{border-radius:50%;}
+.select-row.sel .tick{background:var(--on-surface-green);border-color:var(--on-surface-green);}
+.select-row .tick svg{width:13px;height:13px;opacity:0;} .select-row.sel .tick svg{opacity:1;}
+.select-row .t{font:600 15px var(--font);color:var(--neutral-primary);} .select-row .s{font:400 12px var(--font);color:var(--neutral-secondary);margin-top:2px;}
+.cat-chip.active{background:#1F515B;border-color:#1F515B;color:#fff;}
+.selfooter{background:var(--display-secondary);border-top:1px solid var(--neutral-05);padding:12px 16px calc(12px + env(safe-area-inset-bottom));}
+.selfooter .bar{display:flex;align-items:center;gap:10px;}
+.selfooter .cnt{font:600 14px var(--font);color:var(--on-primary-cont);cursor:pointer;display:flex;align-items:center;gap:5px;}
+.selfooter .cnt svg{width:18px;height:18px;}
+.selfooter .addbtn{margin-left:auto;background:var(--on-surface-green);color:#fff;border:0;border-radius:var(--r-md);padding:11px 26px;font:600 14px var(--font);cursor:pointer;}
+.selfooter .addbtn:disabled{background:#B7C7C1;cursor:not-allowed;}
+.selfooter .pills{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px;max-height:128px;overflow-y:auto;}
+.sel-pill{display:inline-flex;align-items:center;gap:7px;background:var(--sel-pill);color:var(--sel-pill-t);border:1px solid var(--sel-bd);border-radius:100px;padding:6px 8px 6px 12px;font:500 12.5px var(--font);}
+.sel-pill .x{cursor:pointer;opacity:.7;display:inline-flex;}.sel-pill .x svg{width:14px;height:14px;}
+
+.footbar{background:var(--surface);border-top:1px solid var(--neutral-05);padding:11px 16px calc(11px + env(safe-area-inset-bottom));display:flex;gap:10px;box-shadow:0 -2px 14px rgba(0,0,0,.05);}
+.footbar .cta,.footbar .btn-ghost{flex:1;} .footbar .grow2{flex:1.7;}
+
+.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--font);color:#fff;flex-shrink:0;}
+.avatar.sm{width:26px;height:26px;font-size:11px;}
+.avatar-chip{display:inline-flex;align-items:center;gap:8px;padding:5px 11px 5px 5px;background:var(--display-primary);border-radius:100px;font:500 13px var(--font);color:var(--on-secondary-cont);}
+.avatar-chip .x{cursor:pointer;color:var(--neutral-secondary);}
+.avatar-stack{display:flex;} .avatar-stack .avatar{margin-left:-9px;border:2px solid #fff;} .avatar-stack .avatar:first-child{margin-left:0;}
+
+/* bottom sheet */
+.scrim{position:absolute;inset:0;z-index:80;background:rgba(15,28,26,.42);display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .25s;}
+.scrim.open{opacity:1;pointer-events:auto;}
+.sheet{width:100%;max-height:92%;overflow-y:auto;background:var(--bg);border-radius:22px 22px 0 0;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1);scrollbar-width:none;}
+.sheet::-webkit-scrollbar{display:none;} .scrim.open .sheet{transform:translateY(0);}
+.grab{width:38px;height:5px;border-radius:3px;background:#C8D2CE;margin:10px auto 4px;}
+.sheet-hdr{position:sticky;top:0;background:#fff;z-index:2;padding:6px 16px 14px;border-bottom:1px solid var(--neutral-05);display:flex;align-items:center;gap:10px;}
+.sheet-hdr .ttl{font:600 18px var(--font);color:var(--neutral-primary);margin:0;}
+.sheet-body{padding:16px;display:flex;flex-direction:column;gap:12px;}
+.act-group{background:#fff;border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow-card);}
+.act-row{display:flex;align-items:center;gap:13px;padding:15px 16px;background:#fff;border:0;width:100%;text-align:left;cursor:pointer;font:500 15px var(--font);color:var(--on-secondary-cont);border-bottom:1px solid var(--neutral-05);}
+.act-row:last-child{border-bottom:0;} .act-row:active{background:var(--display-primary);} .act-row.danger{color:var(--neg);} .act-row svg{width:20px;height:20px;}
+
+.empty{text-align:center;padding:30px 22px;display:flex;flex-direction:column;align-items:center;gap:6px;}
+.empty .ico{width:64px;height:64px;border-radius:50%;background:var(--display-primary);display:grid;place-items:center;margin-bottom:6px;color:var(--on-surface-green);}
+.empty .ico svg{width:30px;height:30px;}
+.empty h3{font:600 16px var(--font);color:var(--neutral-primary);margin:0;} .empty p{font:400 13px var(--font);color:var(--neutral-secondary);margin:0;max-width:240px;line-height:1.5;}
+.banner{display:flex;gap:11px;padding:13px 14px;border-radius:var(--r-md);font:500 12.5px var(--font);line-height:1.45;background:var(--warn-bg);color:var(--warn-t);}
+.banner.info{background:var(--display-primary);color:var(--on-primary-cont);} .banner b{font-weight:700;}
+.sum-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:1px solid var(--neutral-05);}
+.sum-row:last-child{border-bottom:0;} .sum-row .k{font:500 13px var(--font);color:var(--neutral-secondary);} .sum-row .v{font:600 13px var(--font);color:var(--on-secondary-cont);text-align:right;}
+.toast{position:absolute;bottom:84px;left:50%;transform:translateX(-50%) translateY(20px);background:#16433b;color:#fff;font:500 13px var(--font);padding:11px 18px;border-radius:100px;box-shadow:0 8px 22px rgba(0,0,0,.3);z-index:90;opacity:0;pointer-events:none;transition:all .3s;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.opt-row{display:flex;align-items:center;gap:8px;} .opt-row .input{flex:1;} .opt-row .del{color:var(--neutral-secondary);cursor:pointer;padding:6px;}
+
+/* ===== single-form editor ===== */
+.edhead{background:var(--surface);padding:18px 14px 0;position:sticky;top:0;z-index:20;border-bottom:1px solid var(--neutral-05);box-shadow:var(--shadow-card);}
+.edhead .row{display:flex;align-items:center;gap:10px;padding-bottom:10px;}
+.edhead .eyb{font:700 10.5px var(--font);text-transform:uppercase;letter-spacing:.6px;color:var(--neutral-secondary);}
+.ed-prog{height:3px;background:var(--neutral-05);} .ed-prog>i{display:block;height:100%;background:linear-gradient(90deg,#37BD69,#006D35);transition:width .35s;}
+
+/* airy title zone (no card) */
+.titlezone{padding:6px 4px 2px;}
+.doc-title{width:100%;border:0;background:none;outline:0;font:700 24px var(--font);color:var(--neutral-primary);padding:2px 0;}
+.doc-title::placeholder{color:#B6C2BD;}
+.doc-desc{width:100%;border:0;background:none;outline:0;resize:none;font:400 14px var(--font);color:var(--on-surface-variant);line-height:1.45;padding:2px 0;min-height:22px;}
+.doc-desc::placeholder{color:var(--neutral-secondary);}
+.meta-row{display:flex;align-items:center;gap:8px;margin-top:8px;}
+.seg-mini{display:inline-flex;background:var(--neutral-05);border-radius:9px;padding:3px;}
+.seg-mini button{border:0;background:none;font:600 12.5px var(--font);color:#AEBAB4;padding:6px 13px;border-radius:7px;cursor:pointer;}
+.seg-mini button.on{background:#fff;color:var(--on-surface-green);box-shadow:var(--shadow-seg);}
+.cat-pick{margin-left:auto;border:1px solid var(--field-bd);background:var(--field-bg);border-radius:100px;padding:7px 12px;font:500 12.5px var(--font);color:var(--on-secondary-cont);display:inline-flex;align-items:center;gap:6px;cursor:pointer;}
+
+/* HERO builder section */
+.sec{background:#fff;border-radius:var(--r-xl);box-shadow:var(--shadow-hero);overflow:hidden;}
+.sec+.sec{margin-top:10px;}
+.sec-head{display:flex;align-items:center;gap:11px;padding:14px 14px;cursor:pointer;}
+.sec-accent{width:6px;height:34px;border-radius:6px;flex-shrink:0;}
+.sec-name{flex:1;min-width:0;border:0;background:none;outline:0;font:700 16px var(--font);color:var(--neutral-primary);}
+.sec-name::placeholder{color:#B6C2BD;}
+.sec-count{font:600 11.5px var(--font);color:var(--neutral-secondary);background:var(--neutral-05);padding:3px 9px;border-radius:100px;white-space:nowrap;}
+.sec-caret{color:var(--neutral-secondary);transition:transform .2s;} .sec.collapsed .sec-caret{transform:rotate(-90deg);}
+.sec-body{padding:0 14px 12px;}
+.item{display:flex;align-items:center;gap:11px;padding:11px 12px;background:var(--field-bg);border:1px solid var(--field-bd);border-radius:var(--r-md);margin-top:8px;cursor:pointer;}
+.item:active{transform:scale(.995);}
+.item-ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex-shrink:0;color:#fff;}
+.item .inm{font:600 14px var(--font);color:var(--neutral-primary);}
+.item .imeta{font:400 11.5px var(--font);color:var(--neutral-secondary);margin-top:2px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+.item-add{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:9px;padding:11px 0;border:1.5px dashed var(--sel-bd);border-radius:var(--r-md);background:#fff;color:var(--on-surface-green);font:600 13.5px var(--font);cursor:pointer;}
+.item-empty{padding:14px 12px;text-align:center;font:400 12.5px var(--font);color:var(--neutral-secondary);}
+.addsec{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px 0;border:1.5px dashed var(--sel-bd);border-radius:var(--r-xl);background:rgba(255,255,255,.5);color:var(--on-surface-green);font:600 14.5px var(--font);cursor:pointer;}
+.sec-preset{display:flex;align-items:center;gap:11px;padding:14px;background:#fff;border-radius:8px;box-shadow:var(--shadow-hero);cursor:pointer;}
+.status-box{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border-radius:var(--r-lg);box-shadow:var(--shadow-card);padding:12px 14px;}
+.status-box .lbl{font:600 13px var(--font);color:var(--neutral-secondary);}
+.sec-title{font:700 16px var(--font);letter-spacing:-.2px;color:var(--neutral-primary);}
+.sec-sub{font:400 12px var(--font);color:var(--neutral-secondary);margin-top:3px;}
+.sec-plus{width:34px;height:34px;border-radius:10px;border:0;background:var(--display-primary);color:var(--on-surface-green);display:grid;place-items:center;cursor:pointer;flex-shrink:0;}
+.sec-plus:active{transform:scale(.92);} .sec-plus svg{width:20px;height:20px;}
+.sec-preset+.sec-preset{margin-top:10px;}
+.sec-preset:active{transform:scale(.995);}
+.sec-preset .sp-name{font:700 16px var(--font);color:var(--neutral-primary);}
+.sec-preset .sp-sub{font:400 12px var(--font);color:var(--neutral-secondary);margin-top:2px;}
+.sec-preset .sp-add{width:34px;height:34px;border-radius:50%;background:var(--display-primary);color:var(--on-surface-green);display:grid;place-items:center;flex-shrink:0;}
+
+/* collapsible config card (secondary) */
+.cfg{background:#fff;border-radius:var(--r-lg);box-shadow:var(--shadow-card);overflow:hidden;}
+.cfg-head{display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer;}
+.cfg-ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex-shrink:0;background:var(--display-primary);color:var(--on-primary-cont);}
+.cfg-ttl{font:600 15px var(--font);color:var(--neutral-primary);}
+.cfg-sum{font:400 12.5px var(--font);color:var(--neutral-secondary);margin-top:2px;}
+.cfg-sum.set{color:var(--on-surface-green);font-weight:500;}
+.cfg-plus{width:34px;height:34px;border-radius:10px;border:0;background:var(--display-primary);color:var(--on-surface-green);display:grid;place-items:center;cursor:pointer;flex-shrink:0;}
+.cfg-plus:active{transform:scale(.92);} .cfg-plus svg{width:20px;height:20px;}
+.cfg-body{padding:0 14px 14px;border-top:1px solid var(--neutral-05);margin-top:0;padding-top:14px;}
+.cfg .badge-opt{font:600 10px var(--font);color:var(--neutral-secondary);text-transform:uppercase;letter-spacing:.4px;border:1px solid var(--neutral-08);padding:2px 7px;border-radius:100px;}
+
+/* entity / checklist chips inside cards */
+.echip{display:inline-flex;align-items:center;gap:8px;background:var(--field-bg);border:1px solid var(--field-bd);border-radius:100px;padding:6px 10px 6px 6px;font:500 13px var(--font);color:var(--on-secondary-cont);}
+.echip .ei{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;flex-shrink:0;}
+.echip .x{cursor:pointer;color:var(--neutral-secondary);}
+.chk-line{display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid var(--neutral-05);}
+.chk-line:last-of-type{border-bottom:0;}
+.chk-box{width:20px;height:20px;border-radius:6px;border:2px solid var(--sel-bd);flex-shrink:0;}
+
+/* readiness review */
+.review{background:#fff;border:1px solid var(--neutral-05);box-shadow:var(--shadow-card);border-radius:var(--r-xl);padding:16px;color:var(--on-surface-variant);}
+.review .rt{font:600 14px var(--font);color:var(--neutral-primary);display:flex;align-items:center;gap:8px;}
+.review .grid{display:flex;gap:8px;margin-top:12px;}
+.review .rc{flex:1;background:var(--display-primary);border-radius:var(--r-md);padding:12px 6px;text-align:center;}
+.review .rc .n{font:700 20px var(--font);color:var(--on-surface-green);} .review .rc .l{font:500 10px var(--font);color:var(--neutral-secondary);}
+.review .rl{font:400 12px var(--font);color:var(--on-surface-variant);margin-top:12px;display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--neutral-05);}
+.review .rl b{color:var(--neutral-primary);font-weight:600;}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="app">
+    <div id="screen" class="screen"></div>
+    <div id="scrim" class="scrim"><div id="sheet" class="sheet"></div></div>
+    <div id="toast" class="toast"></div>
+  </div>
+</div>
+<script>
+/* ===================== DATA ===================== */
+let _idc=0; function uid(p){_idc++;return p+'_'+_idc;}
+const CATEGORIES=[
+  {key:'physical',label:'Physical Health',color:'#37BD69'},
+  {key:'behaviour',label:'Behaviour',color:'#8479F9'},
+  {key:'nutrition',label:'Nutrition',color:'#00AFD6'},
+  {key:'environment',label:'Environment',color:'#FA6140'},
+  {key:'mental',label:'Mental Wellbeing',color:'#E4A11B'},
+];
+function catOf(k){return CATEGORIES.find(c=>c.key===k)||{label:k||'Custom',color:'#7A8684'};}
+// Response types (per latest spec: 7)
+const RESPONSE_TYPES=[
+  {key:'text',label:'Text',icon:'text'},{key:'number',label:'Numeric Value',icon:'hash'},
+  {key:'rating',label:'Rating Scale',icon:'star'},{key:'single',label:'Single Select',icon:'radio'},
+  {key:'multi',label:'Multi Select',icon:'check'},{key:'yesno',label:'Yes / No',icon:'toggle'},
+  {key:'attachment',label:'Attachment',icon:'clip'},
+];
+function rtLabel(k){return (RESPONSE_TYPES.find(r=>r.key===k)||{}).label||k;}
+function rtIcon(k){return (RESPONSE_TYPES.find(r=>r.key===k)||{}).icon||'text';}
+
+// reusable Assessment Type library (for "add from library" + Types tab)
+function L(name,cat,rt,ex){return Object.assign({id:uid('at'),name,cat,rt,desc:'',status:'active'},ex||{});}
+const ASSESSMENT_TYPES=[
+  L('Body Condition Score','physical','rating',{min:1,max:9,desc:'Clinical body condition, target band 4–5.'}),
+  L('Weight','physical','number',{unit:'kg'}),L('Mobility','physical','rating',{min:1,max:5}),
+  L('Injury Check','physical','yesno'),L('Coat / skin photo','physical','attachment'),
+  L('Activity Level','behaviour','rating',{min:1,max:10}),
+  L('Social Behaviour','behaviour','single',{options:['Normal','Withdrawn','Aggressive']}),
+  L('Abnormal Behaviour','behaviour','multi',{options:['Pacing','Over-grooming','Vocalising','None']}),
+  L('Diet Adherence','nutrition','single',{options:['Full','Partial','Refused']}),
+  L('Food Intake','nutrition','number',{unit:'kg'}),L('Food Quality','nutrition','rating',{min:1,max:5}),
+  L('Enclosure Cleanliness','environment','rating',{min:1,max:5}),L('Enrichment Present','environment','yesno'),
+  L('Temperature','environment','number',{unit:'°C'}),
+  L('Stress Indicators','mental','rating',{min:1,max:5}),L('Welfare Notes','mental','text'),
+];
+function usedInCount(name){return TEMPLATES.filter(t=>t.status!=='archived'&&t.sections.some(s=>s.items.some(i=>i.name===name))).length;}
+
+const ENTITY_TYPES=[{key:'species',label:'Species',icon:'paw'},{key:'animals',label:'Animal',icon:'tag'},{key:'sites',label:'Site',icon:'pin'},{key:'sections',label:'Section',icon:'grid'},{key:'enclosures',label:'Enclosure',icon:'box'}];
+const ENTITIES={
+  species:[{id:'sp1',name:'Lion',sub:'Panthera leo'},{id:'sp2',name:'Tiger',sub:'Panthera tigris'},{id:'sp3',name:'Leopard',sub:'Panthera pardus'},{id:'sp4',name:'Indian Rhino',sub:'Rhinoceros unicornis'},{id:'sp5',name:'Macaw',sub:'Ara macao'}],
+  animals:[{id:'an1',name:'Raja',sub:'Lion · M · 7y'},{id:'an2',name:'Shera',sub:'Tiger · F · 5y'},{id:'an3',name:'Bijli',sub:'Leopard · F · 3y'},{id:'an4',name:'Moti',sub:'Rhino · M · 12y'},{id:'an5',name:'Rio',sub:'Macaw · M · 4y'}],
+  sites:[{id:'st1',name:'Vantara Avian Centre',sub:'Avian · 240'},{id:'st2',name:'Rhino Manor',sub:'Megafauna · 38'},{id:'st3',name:'Carnivore Rescue Centre',sub:'Big cats · 64'}],
+  sections:[{id:'se1',name:'Carnivore Zone',sub:'Rescue Centre'},{id:'se2',name:'Herbivore Zone',sub:'Rhino Manor'},{id:'se3',name:'Aviary Wing A',sub:'Avian Centre'}],
+  enclosures:[{id:'en1',name:'ENC-101',sub:'Carnivore Zone · Lion'},{id:'en2',name:'ENC-102',sub:'Carnivore Zone · Leopard'},{id:'en3',name:'ENC-104',sub:'Carnivore Zone · Tiger'},{id:'en4',name:'ENC-111',sub:'Herbivore Zone · Rhino'}],
+};
+function entType(k){return ENTITY_TYPES.find(e=>e.key===k)||{label:k,icon:'tag'};}
+function entLabel(k){return entType(k).label;}
+function findEnt(id){for(const k in ENTITIES){const e=ENTITIES[k].find(x=>x.id===id);if(e)return Object.assign({_t:k},e);}return null;}
+const ENT_COLOR={species:'#37BD69',animals:'#8479F9',sites:'#00AFD6',sections:'#FA6140',enclosures:'#1F515B'};
+
+const USERS=[
+  {id:'u1',name:'Dr. Anaya Rao',role:'Veterinarian',color:'#37BD69'},
+  {id:'u2',name:'Vikram Singh',role:'Keeper',color:'#8479F9'},
+  {id:'u3',name:'Meera Iyer',role:'Curator',color:'#00AFD6'},
+  {id:'u4',name:'Dr. Sam Cohen',role:'Veterinarian',color:'#FA6140'},
+  {id:'u5',name:'Priya Nair',role:'Welfare Officer',color:'#E4A11B'},
+  {id:'u6',name:'Rahul Desai',role:'Manager',color:'#1F515B'},
+  {id:'u7',name:'Tara Menon',role:'Keeper',color:'#00B894'},
+];
+const USER_ROLES=['Veterinarian','Keeper','Curator','Welfare Officer','Manager'];
+const FREQS=['One Time','Daily','Weekly','Monthly','Quarterly'];
+const REMINDERS=['1 Day Before','12 Hours Before','1 Hour Before'];
+const ASSESSMENT_CATEGORIES=['Routine Welfare','Health Check','Behavioural','Nutritional','Environmental','Intake / Admission'];
+function todayStr(){return '2026-06-19';}
+
+function I(name,rt,ex){return Object.assign({id:uid('i'),name,rt,desc:'',required:false},ex||{});}
+function SEC(name,cat,items){return {id:uid('s'),name,cat,items:items||[],_open:true};}
+const TEMPLATES=[
+  {id:'t1',name:'Lion Welfare Assessment',version:2,desc:'Comprehensive five-domain welfare check for big cats in managed care.',category:'Routine Welfare',status:'active',updated:'2026-06-12',
+   sections:[
+     SEC('Physical Health','physical',[I('Body Condition Score','rating',{min:1,max:9}),I('Weight','number',{unit:'kg',required:true}),I('Mobility','rating',{min:1,max:5}),I('Injury Check','yesno')]),
+     SEC('Behaviour','behaviour',[I('Activity Level','rating',{min:1,max:10}),I('Social Behaviour','single',{options:['Normal','Withdrawn','Aggressive']}),I('Abnormal Behaviour','multi',{options:['Pacing','Over-grooming','Vocalising','None']})]),
+     SEC('Nutrition','nutrition',[I('Diet Adherence','single',{options:['Full','Partial','Refused'],required:true}),I('Food Intake','number',{unit:'kg'})]),
+     SEC('Environment','environment',[I('Enclosure Cleanliness','rating',{min:1,max:5}),I('Enrichment Present','yesno')]),
+     SEC('Mental Wellbeing','mental',[I('Stress Indicators','rating',{min:1,max:5}),I('Welfare Notes','text')]),
+   ],
+   checklist:{items:[{id:'c1',label:'Food Checked',mandatory:true},{id:'c2',label:'Water Checked',mandatory:true},{id:'c3',label:'Enclosure Checked',mandatory:true},{id:'c4',label:'Medical History Reviewed',mandatory:false}]},
+   entityType:'species',entityIds:['sp1'],userIds:['u1','u5'],
+   schedule:{enabled:true,start:'2026-07-01',due:'2026-07-15',frequency:'Monthly',reminders:['1 Day Before']},assignments:3},
+  {id:'t2',name:'Avian Daily Check',version:1,desc:'Quick daily wellbeing and feed check for birds in the conservation centre.',category:'Routine Welfare',status:'active',updated:'2026-06-09',
+   sections:[SEC('Physical Health','physical',[I('Plumage','single',{options:['Good','Fair','Poor']}),I('Alert & Responsive','yesno')]),SEC('Nutrition','nutrition',[I('Feed Taken','single',{options:['Full','Partial','Refused']})])],
+   checklist:{items:[{id:'c1',label:'Water topped up',mandatory:true},{id:'c2',label:'Enclosure cleaned',mandatory:true}]},
+   entityType:'sites',entityIds:['st1'],userIds:['u2'],schedule:{enabled:true,start:'2026-06-20',due:'',frequency:'Daily',reminders:[]},assignments:1},
+  {id:'t3',name:'Rhino Health Screening',version:1,desc:'Periodic veterinary health screening protocol for rhinoceros.',category:'Health Check',status:'draft',updated:'2026-06-17',
+   sections:[SEC('Physical Health','physical',[I('Weight','number',{unit:'kg'}),I('Body Condition Score','rating',{min:1,max:9}),I('Injury Check','yesno')])],
+   checklist:{items:[{id:'c1',label:'Sedation plan confirmed',mandatory:true}]},
+   entityType:'animals',entityIds:[],userIds:[],schedule:{enabled:false,start:'',due:'',frequency:'One Time',reminders:[]},assignments:0},
+  {id:'t4',name:'Enrichment Behaviour Study',version:1,desc:'Behavioural observation template for enrichment programme evaluation.',category:'Behavioural',status:'archived',updated:'2026-04-28',
+   sections:[SEC('Behaviour','behaviour',[I('Activity Level','rating',{min:1,max:10}),I('Abnormal Behaviour','multi',{options:['Pacing','Play','Rest','Stereotypy']})])],
+   checklist:{items:[{id:'c1',label:'Enrichment items placed',mandatory:false}]},
+   entityType:'enclosures',entityIds:[],userIds:[],schedule:{enabled:false,start:'',due:'',frequency:'Weekly',reminders:[]},assignments:0},
+];
+function tItems(t){return t.sections.reduce((n,s)=>n+s.items.length,0);}
+function tChecklist(t){return t.checklist&&t.checklist.items?t.checklist.items.length:0;}
+</script>
+<script>
+/* ===================== APP ===================== */
+const ICONS={
+ search:'<path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm10 2-4.3-4.3"/>',plus:'<path d="M12 5v14M5 12h14"/>',
+ filter:'<line x1="21" y1="4" x2="14" y2="4"/><line x1="10" y1="4" x2="3" y2="4"/><line x1="21" y1="12" x2="12" y2="12"/><line x1="8" y1="12" x2="3" y2="12"/><line x1="21" y1="20" x2="16" y2="20"/><line x1="12" y1="20" x2="3" y2="20"/><line x1="14" y1="2" x2="14" y2="6"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="16" y1="18" x2="16" y2="22"/>',sort:'<path d="M4 6h11M4 12h7M4 18h4M17 6v12M17 18l3-3M17 18l-3-3"/>',
+ back:'<path d="M15 18l-6-6 6-6"/>',fwd:'<path d="M9 6l6 6-6 6"/>',more:'<circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/>',
+ chev:'<path d="M9 6l6 6-6 6"/>',down:'<path d="M6 9l6 6 6-6"/>',up:'<path d="M18 15l-6-6-6 6"/>',check:'<path d="M20 6 9 17l-5-5"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',
+ edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+ archive:'<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/>',
+ assign:'<path d="M22 2 11 13M22 2l-7 20-4-9-9-4Z"/>',eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+ trash:'<path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6"/>',
+ cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ bell:'<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/>',
+ users:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+ doc:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/>',
+ layers:'<path d="M12 2 2 7l10 5 10-5-10-5ZM2 17l10 5 10-5M2 12l10 5 10-5"/>',
+ list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',check2:'<path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+ text:'<path d="M4 7V5h16v2M9 5v14M7 19h4"/>',hash:'<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
+ star:'<path d="m12 3 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8 6.8 19l1-5.8L3.5 9.2l5.9-.9Z"/>',
+ radio:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/>',toggle:'<rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="8" cy="12" r="3"/>',
+ clip:'<path d="M21 11.5 12 20a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/>',
+ pin:'<path d="M12 22s7-7 7-12a7 7 0 1 0-14 0c0 5 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/>',
+ paw:'<circle cx="6" cy="10" r="2"/><circle cx="10" cy="6" r="2"/><circle cx="14" cy="6" r="2"/><circle cx="18" cy="10" r="2"/><path d="M8 16c0-2 2-3 4-3s4 1 4 3-2 4-4 4-4-2-4-4Z"/>',
+ tag:'<path d="M20 12 12 20l-8-8V4h8Z"/><circle cx="8" cy="8" r="1.4"/>',box:'<path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+ grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+ calendar2:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/>',branch:'<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 8.5v7M8.5 7.2A6 6 0 0 1 15.5 8M18 10.5c0 4-6 2-12 5"/>',
+ sparkles:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/>',
+};
+function ic(n,c){return `<svg class="${c||''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]||''}</svg>`;}
+const $=s=>document.querySelector(s); const screenEl=()=>$('#screen');
+function esc(s){return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function cleanName(n){return n.replace(/^(Dr\.|Mr\.|Mrs\.|Ms\.)\s*/,'');}
+function shortName(u){return cleanName(u.name).split(' ')[0];}
+function avatar(u,c){const i=cleanName(u.name).split(' ').map(w=>w[0]).slice(0,2).join('');return `<span class="avatar ${c||''}" style="background:${u.color}">${i}</span>`;}
+function fmtDate(d){if(!d)return '—';const dt=new Date(d+'T00:00:00');return dt.toLocaleDateString('en-GB',{day:'numeric',month:'short'});}
+function statusPill(s){return `<span class="status ${s}"><span class="dot"></span>${s[0].toUpperCase()+s.slice(1)}</span>`;}
+
+const STATE={view:'home',stack:[],home:{tab:'templates',q:'',sort:'updated',status:'all'},detail:null,editor:null,pickCtx:null,entPick:null,assign:null};
+function nav(v){STATE.stack.push(STATE.view);STATE.view=v;render();}
+function back(){STATE.view=STATE.stack.pop()||'home';render();}
+function go(v){STATE.stack=[];STATE.view=v;render();}
+let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200);}
+function openSheet(h){$('#sheet').innerHTML=`<div class="grab"></div>`+h;$('#scrim').classList.add('open');}
+function closeSheet(){$('#scrim').classList.remove('open');}
+$('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeSheet();});
+
+/* ===================== HOME ===================== */
+function renderHome(){
+  const h=STATE.home;
+  const nTpl=TEMPLATES.filter(t=>t.status!=='archived').length;
+  const head=`<div class="teal-hd"><div class="topline"><button class="iconbtn" onclick="back()">${ic('back')}</button><div class="grow"><h1>Welfare Assessment</h1></div></div>
+    <div class="statcard"><div class="cell" onclick="setHomeTab('templates')"><div class="n">${nTpl}</div><div class="l">Templates</div></div><div class="cell" onclick="setHomeTab('types')"><div class="n">${ASSESSMENT_TYPES.length}</div><div class="l">Assessment Types</div></div></div></div>
+    <div class="tabs"><button class="tab ${h.tab==='templates'?'active':''}" onclick="setHomeTab('templates')">Templates</button><button class="tab ${h.tab==='types'?'active':''}" onclick="setHomeTab('types')">Types</button></div>`;
+  screenEl().innerHTML=head+`<div class="body" style="padding-bottom:92px">
+    <div class="searchrow"><div class="search">${ic('search')}<input placeholder="Search ${h.tab==='templates'?'templates':'assessment types'}" value="${esc(h.q)}" oninput="homeSearch(this.value)"/></div>${h.tab==='templates'?`<button class="filt-btn ${(h.sort&&h.sort!=='updated')||(h.status&&h.status!=='all')?'on':''}" aria-label="Filter and sort" onclick="homeFilterSheet()">${ic('filter')}</button>`:''}</div>
+    ${h.tab==='templates'?homeTemplates(h):homeTypes(h)}</div>
+    <button class="fab round" aria-label="${h.tab==='templates'?'New template':'New type'}" onclick="${h.tab==='templates'?'startCreate()':'editType(null)'}">${ic('plus')}</button>`;
+}
+function homeTemplates(h){
+  let items=TEMPLATES.slice().filter(t=>!h.q||(t.name+t.desc).toLowerCase().includes(h.q.toLowerCase()));
+  if(h.status&&h.status!=='all')items=items.filter(t=>t.status===h.status);
+  const sorts={updated:(a,b)=>new Date(b.updated)-new Date(a.updated),name:(a,b)=>a.name.localeCompare(b.name),assessments:(a,b)=>(b.assignments||0)-(a.assignments||0)};
+  items.sort(sorts[h.sort]||sorts.updated);
+  if(!items.length)return emptyState(h.q?'search':'tpl');
+  return items.map(t=>`<div class="lrow" onclick="openDetail('${t.id}')"><div class="grow">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="nm">${esc(t.name)}</span></div>
+    <div class="mt">${t.assignments||0} assessments</div></div>
+    <span class="chev">${ic('chev')}</span></div>`).join('');
+}
+function homeTypes(h){
+  let items=ASSESSMENT_TYPES.filter(t=>!h.q||t.name.toLowerCase().includes(h.q.toLowerCase()));
+  let out='';
+  CATEGORIES.forEach(c=>{const its=items.filter(t=>t.cat===c.key);if(!its.length)return;
+    out+=`<div class="sub-label">${c.label}</div>`+its.map(t=>`<div class="lrow" onclick="typeSheet('${t.id}')"><span class="dot-cat" style="background:${c.color}"></span><div class="grow"><div class="nm" style="font-size:14.5px">${esc(t.name)}</div><div class="mt">${rtLabel(t.rt)}${t.unit?` · ${t.unit}`:''}</div></div><span class="cnt">Used in ${usedInCount(t.name)}</span><span class="chev">${ic('chev')}</span></div>`).join('');});
+  return out||emptyState(h.q?'search':'type');
+}
+function emptyState(k){
+  if(k==='search')return `<div class="empty"><div class="ico">${ic('search')}</div><h3>No matches</h3><p>Try a different search.</p></div>`;
+  if(k==='type')return `<div class="empty"><div class="ico">${ic('layers')}</div><h3>No assessment types</h3><p>Reusable items you can drop into any template.</p></div>`;
+  return `<div class="empty"><div class="ico">${ic('doc')}</div><h3>No templates yet</h3><p>Create your first welfare assessment to get started.</p></div>`;
+}
+function setHomeTab(t){STATE.home.tab=t;STATE.home.q='';renderHome();}
+function homeFilterSheet(){const h=STATE.home;
+  const opt=(grp,k,l)=>`<button class="act-row" onclick="STATE.home.${grp}='${k}';closeSheet();renderHome()">${l}${(h[grp]||(grp==='status'?'all':'updated'))===k?`<span style="margin-left:auto;color:var(--on-surface-green)">${ic('check')}</span>`:''}</button>`;
+  openSheet(`<div class="sheet-hdr"><h2 class="ttl">Filter & Sort</h2><button class="iconbtn" style="margin-left:auto" onclick="closeSheet()">${ic('x')}</button></div>
+    <div class="sheet-body">
+      <div class="sub-label">Sort by</div><div class="act-group">${opt('sort','updated','Recently updated')}${opt('sort','name','Name (A–Z)')}${opt('sort','assessments','Most assessments')}</div>
+      <div class="sub-label">Status</div><div class="act-group">${opt('status','all','All')}${opt('status','draft','Draft')}${opt('status','active','Active')}${opt('status','archived','Archived')}</div>
+    </div>`);}
+function homeSearch(v){STATE.home.q=v;renderHome();const i=screenEl().querySelector('.search input');if(i){i.focus();i.setSelectionRange(v.length,v.length);}}
+function openHomeMenu(){openSheet(`<div class="sheet-hdr"><h2 class="ttl">Create</h2><button class="iconbtn" style="margin-left:auto" onclick="closeSheet()">${ic('x')}</button></div><div class="sheet-body"><div class="act-group"><button class="act-row" onclick="closeSheet();startCreate()">${ic('plus')} New Welfare Assessment</button><button class="act-row" onclick="closeSheet();editType(null)">${ic('layers')} New Assessment Type</button></div></div>`);}
+
+/* ---- Assessment Type library editor (sheet) ---- */
+function typeSheet(id){const t=ASSESSMENT_TYPES.find(x=>x.id===id),c=catOf(t.cat);
+  openSheet(`<div class="sheet-hdr"><div class="grow"><h2 class="ttl">${esc(t.name)}</h2></div><button class="iconbtn" onclick="editType('${id}')">${ic('edit')}</button><button class="iconbtn" onclick="closeSheet()">${ic('x')}</button></div>
+  <div class="sheet-body"><div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${statusPill(t.status)}<span class="pill" style="color:${c.color}"><span class="dot-cat" style="background:${c.color}"></span>${c.label}</span></div>
+    <div class="sum-row"><span class="k">Response Type</span><span class="v">${rtLabel(t.rt)}</span></div>${t.unit?`<div class="sum-row"><span class="k">Unit</span><span class="v">${t.unit}</span></div>`:''}${t.min!=null?`<div class="sum-row"><span class="k">Scale</span><span class="v">${t.min} – ${t.max}</span></div>`:''}${t.options?`<div class="sum-row"><span class="k">Options</span><span class="v">${t.options.join(', ')}</span></div>`:''}</div>
+    <div class="banner info"><div>${ic('info')}</div><div>Used in <b>${usedInCount(t.name)}</b> template(s).</div></div></div>`);}
+let _te=null;
+function editType(id){_te=id?Object.assign({},ASSESSMENT_TYPES.find(x=>x.id===id),{_id:id}):{name:'',cat:'physical',rt:'text',unit:'',min:1,max:5,options:[],status:'active',_id:null};renderTE();}
+function renderTE(){const t=_te,o=t.rt==='single'||t.rt==='multi',s=t.rt==='rating',u=t.rt==='number';if(o&&(!t.options||!t.options.length))t.options=['Option 1','Option 2'];
+  openSheet(`<div class="sheet-hdr"><h2 class="ttl">${t._id?'Edit':'New'} Assessment Type</h2><button class="iconbtn" style="margin-left:auto" onclick="closeSheet()">${ic('x')}</button></div><div class="sheet-body">
+    <div class="field"><label>Name <span class="req">*</span></label><input class="input" placeholder="e.g. Body Condition Score" value="${esc(t.name)}" oninput="_te.name=this.value"/></div>
+    <div class="field"><label>Category</label><div class="chip-row" style="flex-wrap:wrap">${CATEGORIES.map(c=>`<button class="chip ${t.cat===c.key?'active':''}" onclick="_te.cat='${c.key}';renderTE()">${c.label}</button>`).join('')}</div></div>
+    <div class="field"><label>Response Type</label><div class="chip-row" style="flex-wrap:wrap">${RESPONSE_TYPES.map(r=>`<button class="chip ${t.rt===r.key?'active':''}" onclick="teType('${r.key}')">${ic(r.icon)} ${r.label}</button>`).join('')}</div></div>
+    ${u?`<div class="field"><label>Unit</label><input class="input" placeholder="kg, °C, %" value="${esc(t.unit||'')}" oninput="_te.unit=this.value"/></div>`:''}
+    ${s?`<div style="display:flex;gap:10px"><div class="field" style="flex:1"><label>Min</label><input class="input" type="number" value="${t.min}" oninput="_te.min=+this.value"/></div><div class="field" style="flex:1"><label>Max</label><input class="input" type="number" value="${t.max}" oninput="_te.max=+this.value"/></div></div>`:''}
+    ${o?`<div class="field"><label>Options</label><div class="gap8">${t.options.map((x,i)=>`<div class="opt-row"><input class="input" value="${esc(x)}" oninput="_te.options[${i}]=this.value"/><span class="del" onclick="_te.options.splice(${i},1);renderTE()">${ic('trash')}</span></div>`).join('')}</div><span class="add-link" onclick="_te.options.push('Option '+(_te.options.length+1));renderTE()">${ic('plus')} Add option</span></div>`:''}
+    <button class="cta" onclick="saveType()">${t._id?'Save':'Create'} Type</button></div>`);}
+function teType(r){_te.rt=r;if(r!=='single'&&r!=='multi')_te.options=[];renderTE();}
+function saveType(){const t=_te;if(!t.name.trim()){toast('Enter a name');return;}if(t._id)Object.assign(ASSESSMENT_TYPES.find(x=>x.id===t._id),t);else{const n=Object.assign({},t,{id:uid('at')});delete n._id;ASSESSMENT_TYPES.push(n);}closeSheet();toast(t._id?'Type updated':'Type created');render();}
+
+/* ===================== DETAIL ===================== */
+function openDetail(id){STATE.detail={tId:id,seg:'info'};nav('detail');}
+function renderDetail(){const d=STATE.detail,t=TEMPLATES.find(x=>x.id===d.tId);
+  const head=`<div class="teal-hd"><div class="topline"><button class="iconbtn" onclick="back()">${ic('back')}</button><div class="grow"><h1 style="font-size:20px">${esc(t.name)}</h1><div class="sub">Version ${t.version} · ${t.category}</div></div><button class="iconbtn" onclick="startEdit('${t.id}')">${ic('edit')}</button><button class="iconbtn" onclick="openActions('${t.id}')">${ic('more')}</button></div></div>
+    <div class="seg-card"><div class="s ${d.seg==='info'?'active':''}" onclick="setSeg('info')"><div class="n">${t.sections.length}</div><div class="l">Sections</div></div><div class="s ${d.seg==='items'?'active':''}" onclick="setSeg('items')"><div class="n">${tItems(t)}</div><div class="l">Items</div></div><div class="s ${d.seg==='assigned'?'active':''}" onclick="setSeg('assigned')"><div class="n">${t.assignments}</div><div class="l">Assigned</div></div></div>`;
+  let body=d.seg==='info'?detailInfo(t):d.seg==='items'?detailItems(t):detailAssigned(t);
+  screenEl().innerHTML=head+`<div class="body" style="padding-bottom:88px">${body}</div><div class="footbar"><button class="btn-ghost" onclick="startEdit('${t.id}')">${ic('edit')} Edit</button><button class="cta grow2" onclick="startAssign('${t.id}')">${ic('assign')} Assign Template</button></div>`;
+}
+function setSeg(s){STATE.detail.seg=s;renderDetail();}
+function detailInfo(t){return `<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${statusPill(t.status)}<span class="pill">${entLabel(t.entityType)}</span><span class="pill">${t.category}</span></div><p class="descline">${esc(t.desc)}</p>
+  <div class="sum-row" style="margin-top:8px"><span class="k">Schedule</span><span class="v">${t.schedule.enabled?`${t.schedule.frequency} · from ${fmtDate(t.schedule.start)}`:'Not scheduled'}</span></div>
+  <div class="sum-row"><span class="k">Last Updated</span><span class="v">${fmtDate(t.updated)} 2026</span></div></div>
+  <div class="sub-label">Sections</div>${t.sections.map(s=>{const c=catOf(s.cat);return `<div class="lrow" onclick="setSeg('items')"><span class="dot-cat" style="background:${c.color}"></span><div class="grow"><div class="nm" style="font-size:14.5px">${esc(s.name)}</div></div><span class="cnt">${s.items.length} items</span></div>`;}).join('')}
+  ${tChecklist(t)?`<div class="sub-label">Pre-Assessment Checklist</div><div class="card">${t.checklist.items.map(c=>`<div class="flexbtw" style="padding:9px 0;border-bottom:1px solid var(--neutral-05)"><span style="font:500 13.5px var(--font);color:var(--on-secondary-cont)">${esc(c.label)}</span><span class="pill ${c.mandatory?'v':''}">${c.mandatory?'Required':'Optional'}</span></div>`).join('')}</div>`:''}`;}
+function detailItems(t){return t.sections.map(s=>{const c=catOf(s.cat);return `<div class="sub-label">${esc(s.name)}</div>`+s.items.map(it=>`<div class="lrow" style="padding:13px 14px"><span class="item-ic" style="width:30px;height:30px;background:${c.color}">${ic(rtIcon(it.rt))}</span><div class="grow"><div class="nm" style="font-size:14px">${esc(it.name)}</div><div class="mt">${rtLabel(it.rt)}${it.unit?` · ${it.unit}`:''}${it.options?` · ${it.options.length} options`:''}</div></div>${it.required?'<span class="pill v">Required</span>':''}</div>`).join('');}).join('');}
+function detailAssigned(t){if(!t.assignments)return `<div class="empty"><div class="ico">${ic('assign')}</div><h3>Not assigned yet</h3><p>Assign this template to entities and users to schedule assessments.</p><button class="cta" style="width:auto;padding:12px 20px;margin-top:8px" onclick="startAssign('${t.id}')">${ic('assign')} Assign Template</button></div>`;
+  const ents=t.entityIds.map(findEnt).filter(Boolean);
+  return `<div class="sub-label">Entities</div><div class="card"><div style="display:flex;flex-wrap:wrap;gap:8px">${ents.map(e=>entChip(e,false)).join('')||`<span class="muted">${t.assignments} ${entLabel(t.entityType)}</span>`}</div></div>
+    <div class="sub-label">Responsible Users</div><div class="card"><div style="display:flex;flex-wrap:wrap;gap:8px">${t.userIds.map(id=>{const u=USERS.find(x=>x.id===id);return u?`<span class="avatar-chip">${avatar(u,'sm')}${shortName(u)}</span>`:'';}).join('')||'<span class="muted">None</span>'}</div></div>
+    <div class="sub-label">Schedule</div><div class="card"><div class="sum-row"><span class="k">Frequency</span><span class="v">${t.schedule.frequency}</span></div><div class="sum-row"><span class="k">Start</span><span class="v">${fmtDate(t.schedule.start)}</span></div><div class="sum-row"><span class="k">Reminders</span><span class="v">${t.schedule.reminders.join(', ')||'None'}</span></div></div>`;}
+function entChip(e,removable){const col=ENT_COLOR[e._t]||'#7A8684';return `<span class="echip"><span class="ei" style="background:${col}">${ic(entType(e._t).icon)}</span>${esc(e.name)}${removable?`<span class="x" onclick="event.stopPropagation();edRemoveEnt('${e.id}')">${ic('x')}</span>`:''}</span>`;}
+function openActions(id){const t=TEMPLATES.find(x=>x.id===id),arch=t.status==='archived';
+  openSheet(`<div class="sheet-hdr"><div class="grow"><h2 class="ttl">${esc(t.name)}</h2></div><button class="iconbtn" onclick="closeSheet()">${ic('x')}</button></div><div class="sheet-body"><div class="act-group">
+    <button class="act-row" onclick="closeSheet();openDetail('${id}')">${ic('eye')} View</button><button class="act-row" onclick="closeSheet();startEdit('${id}')">${ic('edit')} Edit</button>
+    <button class="act-row" onclick="dupT('${id}')">${ic('copy')} Duplicate</button><button class="act-row" onclick="closeSheet();startAssign('${id}')">${ic('assign')} Assign</button>
+    <button class="act-row ${arch?'':'danger'}" onclick="archT('${id}')">${ic('archive')} ${arch?'Unarchive':'Archive'}</button></div></div>`);}
+function dupT(id){const t=TEMPLATES.find(x=>x.id===id),c=JSON.parse(JSON.stringify(t));c.id=uid('t');c.name+=' (Copy)';c.status='draft';c.version=1;c.assignments=0;c.updated=todayStr();TEMPLATES.unshift(c);closeSheet();toast('Duplicated');go('home');}
+function archT(id){const t=TEMPLATES.find(x=>x.id===id);t.status=t.status==='archived'?'draft':'archived';closeSheet();toast(t.status==='archived'?'Archived':'Restored');render();}
+
+/* ===================== SINGLE-FORM EDITOR ===================== */
+function blankDraft(){return {id:uid('t'),name:'',desc:'',category:ASSESSMENT_CATEGORIES[0],status:'draft',version:1,updated:todayStr(),assignments:0,
+  sections:[],checklist:{items:[]},entityType:'species',entityIds:[],userIds:[],schedule:{enabled:false,start:'',due:'',frequency:'One Time',reminders:[]},
+  _mode:'create',_descOpen:false,_ui:{checklist:false,entities:false,users:false,schedule:false}};}
+function startCreate(){STATE.editor=blankDraft();closeSheet();nav('editor');}
+function startEdit(id){const t=TEMPLATES.find(x=>x.id===id),d=JSON.parse(JSON.stringify(t));d._mode='edit';d._origId=id;d._wasPublished=(t.status==='active');if(d._wasPublished)d._forkVersion=t.version+1;d._descOpen=!!d.desc;d._ui={checklist:false,entities:false,users:false,schedule:false};d.sections.forEach(s=>s._open=true);STATE.editor=d;closeSheet();nav('editor');}
+
+function edCompleteness(d){let n=0,tot=4;if(d.name.trim())n++;if(tItems(d))n++;if(d.entityIds.length)n++;if(d.userIds.length)n++;return Math.round(n/tot*100);}
+function renderEditor(){
+  const d=STATE.editor;
+  const head=`<div class="edhead"><div class="row"><button class="iconbtn" onclick="exitEditor()">${ic('x')}</button>
+      <div class="grow"><div class="eyb">${d._mode==='edit'?'Edit Welfare Assessment':'New Welfare Assessment'}</div></div>
+      <button class="iconbtn" style="background:var(--on-surface-green);color:#fff" onclick="openReview()" title="Review & publish">${ic('check')}</button></div>
+    <div class="ed-prog"><i style="width:${edCompleteness(d)}%"></i></div></div>`;
+  const body=`<div class="body" style="padding-bottom:88px">
+    ${edTitleZone(d)}
+    ${edBuilder(d)}
+    ${edChecklist(d)}
+    ${edEntities(d)}
+    ${edUsers(d)}
+    ${edSchedule(d)}
+  </div>
+  <div class="footbar"><button class="btn-ghost" onclick="saveDraft()">Save Draft</button><button class="cta grow2 ${d.name.trim()?'':'disabled'}" ${d.name.trim()?'':'disabled'} onclick="openReview()">Publish</button></div>`;
+  screenEl().innerHTML=head+body;
+}
+function edSet(k,v){STATE.editor[k]=v;}
+function exitEditor(){openSheet(`<div class="sheet-hdr"><h2 class="ttl">Discard changes?</h2><button class="iconbtn" style="margin-left:auto" onclick="closeSheet()">${ic('x')}</button></div><div class="sheet-body"><p class="descline">Your unsaved changes will be lost.</p><button class="btn-ghost danger" onclick="closeSheet();STATE.editor=null;go('home')">Discard</button><button class="cta" onclick="closeSheet()">Keep editing</button></div>`);}
+
+/* title zone (airy) */
+function edTitleZone(d){
+  return `<div class="titlezone">
+    <input class="doc-title" placeholder="Untitled assessment" value="${esc(d.name)}" oninput="edSet('name',this.value);edSyncProg()"/>
+    ${d._descOpen?`<textarea class="doc-desc" placeholder="Add a description…" oninput="edAutogrow(this);edSet('desc',this.value)">${esc(d.desc)}</textarea>`:`<div class="add-link" style="padding:4px 0" onclick="STATE.editor._descOpen=true;renderEditor()">${ic('plus')} Add description</div>`}
+    </div>
+    <div class="status-box">
+      <span class="lbl">Status</span>
+      <span class="seg-mini"><button class="${d.status==='draft'?'on':''}" onclick="edSet('status','draft');renderEditor()">Draft</button><button class="${d.status==='active'?'on':''}" onclick="edSet('status','active');renderEditor()">Active</button></span>
+    </div>`;
+}
+function edSyncProg(){const i=screenEl().querySelector('.ed-prog>i');if(i)i.style.width=edCompleteness(STATE.editor)+'%';const b=screenEl().querySelector('.footbar .cta');if(b){const ok=STATE.editor.name.trim();b.classList.toggle('disabled',!ok);b.disabled=!ok;}}
+function edAutogrow(el){el.style.height='auto';el.style.height=el.scrollHeight+'px';}
+function edCatSheet(){const d=STATE.editor;openSheet(`<div class="sheet-hdr"><h2 class="ttl">Assessment Category</h2><button class="iconbtn" style="margin-left:auto" onclick="closeSheet()">${ic('x')}</button></div><div class="sheet-body"><div class="act-group">${ASSESSMENT_CATEGORIES.map(c=>`<button class="act-row" onclick="STATE.editor.category='${c}';closeSheet();renderEditor()">${c}${c===d.category?`<span style="margin-left:auto;color:var(--on-surface-green)">${ic('check')}</span>`:''}</button>`).join('')}</div></div>`);}
+
+/* HERO builder */
+function edBuilder(d){
+  const preset=`<div class="sec-preset" onclick="pickAssessments()"><div class="grow"><div class="sp-name">Add Assessments</div><div class="sp-sub">Select from the assessment library</div></div><span class="sp-add">${ic('plus')}</span></div>`;
+  if(!d.sections.length) return preset;
+  return d.sections.map((s,si)=>edSection(s,si)).join('')+preset;
+}
+function edSection(s,si){const c=catOf(s.cat);
+  return `<div class="sec">
+    <div class="sec-head">
+      <div class="grow"><div class="sec-title">${esc(s.name||'Section')}</div><div class="sec-sub">Selected · ${s.items.length}</div></div>
+      <button class="sec-plus" onclick="libraryPick(${si})" title="Add to section">${ic('plus')}</button>
+    </div>
+    <div class="sec-body">
+      ${s.items.length?s.items.map((it,ii)=>edItem(it,si,ii,c)).join(''):`<div class="item-empty">No items yet — tap + to add.</div>`}
+    </div>
+  </div>`;
+}
+function edItem(it,si,ii,c){
+  return `<div class="item" onclick="editItem(${si},${ii})">
+    <span class="item-ic" style="background:${c.color}">${ic(rtIcon(it.rt))}</span>
+    <div class="grow"><div class="inm">${esc(it.name||'Untitled item')}${it.required?' <span style="color:var(--neg)">*</span>':''}</div>
+      <div class="imeta"><span class="type-badge">${rtLabel(it.rt)}</span>${it.unit?`<span>${it.unit}</span>`:''}${it.options?`<span>${it.options.length} options</span>`:''}</div></div>
+    <span class="kebab" onclick="event.stopPropagation();itemMenu(${si},${ii})">${ic('more')}</span>
+  </div>`;
+}
+function toggleSection(si){const s=STATE.editor.sections[si];s._open=!s._open;renderEditor();}
+function addSection(cat,label){STATE.editor.sections.push(SEC(label||'',cat||''));renderEditor();setTimeout(()=>{const inps=screenEl().querySelectorAll('.sec-name');if(inps.length&&!label)inps[inps.length-1].focus();},60);}
+function addSectionMenu(){const used=STATE.editor.sections.map(s=>s.cat);openSheet(`<div class="sheet-hdr"><h2 class="ttl">Add Section</h2><button class="iconbtn" style="margin-left:auto" onclick="closeSheet()">${ic('x')}</button></div><div class="sheet-body"><div class="gap8">${CATEGORIES.map(c=>`<div class="select-row" onclick="closeSheet();addSection('${c.key}','${c.label}')"><span class="dot-cat" style="background:${c.color}"></span><div class="grow"><div class="t">${c.label}</div></div>${used.includes(c.key)?'<span class="badge-opt" style="border:1px solid var(--neutral-08);padding:2px 7px;border-radius:100px;font:600 10px var(--font);color:var(--neutral-secondary)">ADDED</span>':ic('plus')}</div>`).join('')}<div class="select-row" onclick="closeSheet();addSection('','')"><span class="dot-cat" style="background:#7A8684"></span><div class="grow"><div class="t">Custom section</div><div class="s">Name it yourself</div></div>${ic('plus')}</div></div></div>`);}
+function sectionMenu(si){const a=STATE.editor.sections,last=a.length-1;openSheet(`<div class="sheet-hdr"><h2 class="ttl">${esc(a[si].name||'Section')}</h2><button class="iconbtn" style="margin-left:auto" onclick="closeSheet()">${ic('x')}</button></div><div class="sheet-body"><div class="act-group">
+  ${si>0?`<button class="act-row" onclick="moveSection(${si},-1)">${ic('up')} Move up</button>`:''}${si<last?`<button class="act-row" onclick="moveSection(${si},1)">${ic('down')} Move down</button>`:''}
+  <button class="act-row" onclick="dupSection(${si})">${ic('copy')} Duplicate section</button><button class="act-row danger" onclick="delSection(${si})">${ic('trash')} Delete section</button></div></div>`);}
+function moveSection(si,dir){const a=STATE.editor.sections,j=si+dir;[a[si],a[j]]=[a[j],a[si]];closeSheet();renderEditor();}
+function dupSection(si){const s=JSON.parse(JSON.stringify(STATE.editor.sections[si]));s.id=uid('s');s.name+=' (Copy)';s.items.forEach(i=>i.id=uid('i'));STATE.editor.sections.splice(si+1,0,s);closeSheet();renderEditor();}
+function delSection(si){STATE.editor.sections.splice(si,1);closeSheet();renderEditor();}
+
+/* item config sheet (+ add from library) */
+let _it=null;
+function addItem(si){_it={_si:si,_ii:null,name:'',desc:'',rt:'rating',unit:'',min:1,max:5,options:[],required:false};renderItemSheet();}
+function editItem(si,ii){_it=Object.assign({_si:si,_ii:ii},JSON.parse(JSON.stringify(STATE.editor.sections[si].items[ii])));renderItemSheet();}
+function itemMenu(si,ii){const a=STATE.editor.sections[si].items,last=a.length-1;openSheet(`<div class="sheet-hdr"><h2 class="ttl">${esc(a[ii].name||'Item')}</h2><button class="iconbtn" style="margin-left:auto" onclick="closeSheet()">${ic('x')}</button></div><div class="sheet-body"><div class="act-group">
+  <button class="act-row" onclick="closeSheet();editItem(${si},${ii})">${ic('edit')} Edit</button>${ii>0?`<button class="act-row" onclick="moveItem(${si},${ii},-1)">${ic('up')} Move up</button>`:''}${ii<last?`<button class="act-row" onclick="moveItem(${si},${ii},1)">${ic('down')} Move down</button>`:''}
+  <button class="act-row" onclick="dupItem(${si},${ii})">${ic('copy')} Duplicate</button><button class="act-row danger" onclick="delItem(${si},${ii})">${ic('trash')} Delete</button></div></div>`);}
+function moveItem(si,ii,dir){const a=STATE.editor.sections[si].items,j=ii+dir;[a[ii],a[j]]=[a[j],a[ii]];closeSheet();renderEditor();}
+function dupItem(si,ii){const it=JSON.parse(JSON.stringify(STATE.editor.sections[si].items[ii]));it.id=uid('i');it.name+=' (Copy)';STATE.editor.sections[si].items.splice(ii+1,0,it);closeSheet();renderEditor();}
+function delItem(si,ii){STATE.editor.sections[si].items.splice(ii,1);closeSheet();renderEditor();}
+function renderItemSheet(){const t=_it,o=t.rt==='single'||t.rt==='multi',s=t.rt==='rating',u=t.rt==='number';if(o&&(!t.options||!t.options.length))t.options=['Option 1','Option 2'];
+  const sec=STATE.editor.sections[t._si];
+  openSheet(`<div class="sheet-hdr"><div class="grow"><h2 class="ttl">${t._ii!=null?'Edit Item':'Add Item'}</h2><div class="hint">in ${esc(sec.name||'section')}</div></div><button class="iconbtn" onclick="closeSheet()">${ic('x')}</button></div><div class="sheet-body">
+    ${t._ii==null?`<button class="chip dash" style="align-self:flex-start" onclick="libraryPick(${t._si})">${ic('layers')} Choose from library</button>`:''}
+    <div class="field"><label>Assessment Name <span class="req">*</span></label><input class="input" placeholder="e.g. Body Condition Score" value="${esc(t.name)}" oninput="_it.name=this.value"/></div>
+    <div class="field"><label>Description <span class="hint" style="font-weight:400">(optional)</span></label><input class="input" placeholder="Guidance for the assessor" value="${esc(t.desc||'')}" oninput="_it.desc=this.value"/></div>
+    <div class="field"><label>Response Type</label><div class="chip-row" style="flex-wrap:wrap">${RESPONSE_TYPES.map(r=>`<button class="chip ${t.rt===r.key?'active':''}" onclick="itType('${r.key}')">${ic(r.icon)} ${r.label}</button>`).join('')}</div></div>
+    ${u?`<div class="field"><label>Unit</label><input class="input" placeholder="kg, °C, %" value="${esc(t.unit||'')}" oninput="_it.unit=this.value"/></div>`:''}
+    ${s?`<div style="display:flex;gap:10px"><div class="field" style="flex:1"><label>Min</label><input class="input" type="number" value="${t.min}" oninput="_it.min=+this.value"/></div><div class="field" style="flex:1"><label>Max</label><input class="input" type="number" value="${t.max}" oninput="_it.max=+this.value"/></div></div>`:''}
+    ${o?`<div class="field"><label>Options</label><div class="gap8">${t.options.map((x,i)=>`<div class="opt-row"><input class="input" value="${esc(x)}" oninput="_it.options[${i}]=this.value"/><span class="del" onclick="_it.options.splice(${i},1);renderItemSheet()">${ic('trash')}</span></div>`).join('')}</div><span class="add-link" onclick="_it.options.push('Option '+(_it.options.length+1));renderItemSheet()">${ic('plus')} Add option</span></div>`:''}
+    <div class="card" style="box-shadow:none;border:1px solid var(--field-bd);padding:13px 14px"><div class="flexbtw"><div><div style="font:600 14px var(--font);color:var(--on-secondary-cont)">Required</div><div class="hint">Must be answered during assessment</div></div><label class="toggle"><input type="checkbox" ${t.required?'checked':''} onchange="_it.required=this.checked"><span class="track"></span><span class="knob"></span></label></div></div>
+    <button class="cta" onclick="saveItem()">${t._ii!=null?'Save Item':'Add Item'}</button></div>`);}
+function itType(r){_it.rt=r;if(r!=='single'&&r!=='multi')_it.options=[];renderItemSheet();}
+function saveItem(){const t=_it;if(!t.name.trim()){toast('Enter a name');return;}const clean=JSON.parse(JSON.stringify(t));const si=clean._si,ii=clean._ii;delete clean._si;delete clean._ii;if(!clean.id)clean.id=uid('i');
+  if(ii!=null)STATE.editor.sections[si].items[ii]=clean;else STATE.editor.sections[si].items.push(clean);closeSheet();renderEditor();}
+function libraryPick(si){const sec=STATE.editor.sections[si];const cat=sec.cat;STATE.pickCtx={si,sel:[],cat:cat||'all',q:'',exp:false};nav('library');}
+function pickAssessments(){STATE.pickCtx={si:null,sel:[],cat:'all',q:'',exp:false};nav('library');}
+function renderLibrary(){const p=STATE.pickCtx;let items=ASSESSMENT_TYPES.slice();if(p.cat!=='all')items=items.filter(t=>t.cat===p.cat);if(p.q)items=items.filter(t=>t.name.toLowerCase().includes(p.q.toLowerCase()));
+  const head=`<div class="teal-hd"><div class="topline"><button class="iconbtn" onclick="back()">${ic('back')}</button><div class="grow"><h1 style="font-size:20px">Search Assessment Type</h1></div></div></div>`;
+  const body=`<div class="body" style="padding-top:14px;padding-bottom:16px">
+    <div class="chip-row"><button class="chip cat-chip ${p.cat==='all'?'active':''}" onclick="libCat('all')">All</button>${CATEGORIES.map(c=>`<button class="chip cat-chip ${p.cat===c.key?'active':''}" onclick="libCat('${c.key}')">${c.label}</button>`).join('')}</div>
+    <div class="search">${ic('search')}<input placeholder="Search assessment types" value="${esc(p.q)}" oninput="libSearch(this.value)"/></div>
+    <div class="gap8">${items.map(t=>{const sel=p.sel.includes(t.id);return `<div class="select-row ${sel?'sel':''}" onclick="libToggle('${t.id}')"><div class="grow"><div class="t">${esc(t.name)}</div></div><span class="tick">${ic('check')}</span></div>`;}).join('')||`<div class="empty"><div class="ico">${ic('search')}</div><h3>No matching types</h3><p>Try another category or search term.</p></div>`}</div>
+  </div>`;
+  const sels=p.sel.map(id=>ASSESSMENT_TYPES.find(x=>x.id===id)).filter(Boolean);
+  const footer=`<div class="selfooter">${p.exp&&sels.length?`<div class="pills">${sels.map(t=>`<span class="sel-pill">${esc(t.name)}<span class="x" onclick="libToggle('${t.id}')">${ic('x')}</span></span>`).join('')}</div>`:''}
+    <div class="bar"><div class="cnt" onclick="libExp()">${p.sel.length} Type${p.sel.length===1?'':'s'} Selected${sels.length?` ${ic(p.exp?'up':'down')}`:''}</div>
+    <button class="addbtn" ${p.sel.length?'':'disabled'} onclick="libAdd()">Add</button></div></div>`;
+  screenEl().innerHTML=head+body+footer;}
+function libSearch(v){STATE.pickCtx.q=v;renderLibrary();const i=screenEl().querySelector('.search input');if(i){i.focus();i.setSelectionRange(v.length,v.length);}}
+function libCat(c){STATE.pickCtx.cat=c;renderLibrary();}
+function libExp(){STATE.pickCtx.exp=!STATE.pickCtx.exp;renderLibrary();}
+function libToggle(id){const s=STATE.pickCtx.sel,i=s.indexOf(id);i>=0?s.splice(i,1):s.push(id);renderLibrary();}
+function libAdd(){const p=STATE.pickCtx;if(!p.sel.length)return;let added=0;
+  p.sel.forEach(id=>{const at=ASSESSMENT_TYPES.find(x=>x.id===id);if(!at)return;
+    let si=p.si;
+    if(si==null){ // group picks into a section per category
+      si=STATE.editor.sections.findIndex(s=>s.cat===at.cat);
+      if(si<0){STATE.editor.sections.push(SEC(catOf(at.cat).label,at.cat));si=STATE.editor.sections.length-1;}
+    }
+    const sec=STATE.editor.sections[si];
+    if(sec.items.some(x=>x.name===at.name))return; // dedup by name
+    const it=Object.assign({id:uid('i'),name:at.name,desc:at.desc||'',rt:at.rt,required:false},at.unit?{unit:at.unit}:{},at.min!=null?{min:at.min,max:at.max}:{},at.options?{options:at.options.slice()}:{});
+    sec.items.push(it);added++;
+  });
+  back();toast(added?added+' item'+(added===1?'':'s')+' added':'Already added');}
+
+/* collapsible config card */
+function cfg(key,icon,title,summary,set,bodyHTML,onAdd){
+  return `<div class="cfg open"><div class="cfg-head"><span class="cfg-ic">${ic(icon)}</span><div class="grow"><div class="cfg-ttl">${title}</div><div class="cfg-sum ${set?'set':''}">${summary}</div></div>${onAdd?`<button class="cfg-plus" onclick="${onAdd}">${ic('plus')}</button>`:''}</div>${bodyHTML?`<div class="cfg-body">${bodyHTML}</div>`:''}</div>`;}
+
+/* Checklist card */
+function edChecklist(d){const items=d.checklist.items;
+  const sum=items.length?`${items.length} item${items.length>1?'s':''} · ${items.filter(i=>i.mandatory).length} required`:'Optional · add pre-assessment checks';
+  const body=items.length?`<div>${items.map((c,i)=>`<div class="chk-line"><span class="chk-box"></span><div class="grow" style="font:500 13.5px var(--font);color:var(--on-secondary-cont)">${esc(c.label)}</div>${c.mandatory?'<span class="pill v">Required</span>':'<span class="pill">Optional</span>'}<span class="kebab" onclick="chkMenu(${i})">${ic('more')}</span></div>`).join('')}</div>`:'';
+  return cfg('checklist','check2','Pre-Assessment Checklist',sum,items.length,body,'addChk()');
+}
+let _chk=null;
+function addChk(){_chk={i:null,label:'',mandatory:false};renderChk();}
+function chkMenu(i){const items=STATE.editor.checklist.items,last=items.length-1;openSheet(`<div class="sheet-hdr"><h2 class="ttl">${esc(items[i].label)}</h2><button class="iconbtn" style="margin-left:auto" onclick="closeSheet()">${ic('x')}</button></div><div class="sheet-body"><div class="act-group"><button class="act-row" onclick="closeSheet();editChk(${i})">${ic('edit')} Edit</button>${i>0?`<button class="act-row" onclick="moveChk(${i},-1)">${ic('up')} Move up</button>`:''}${i<last?`<button class="act-row" onclick="moveChk(${i},1)">${ic('down')} Move down</button>`:''}<button class="act-row danger" onclick="delChk(${i})">${ic('trash')} Delete</button></div></div>`);}
+function editChk(i){const c=STATE.editor.checklist.items[i];_chk={i,label:c.label,mandatory:c.mandatory};renderChk();}
+function moveChk(i,dir){const a=STATE.editor.checklist.items,j=i+dir;[a[i],a[j]]=[a[j],a[i]];closeSheet();renderEditor();}
+function delChk(i){STATE.editor.checklist.items.splice(i,1);closeSheet();renderEditor();}
+function renderChk(){const c=_chk;openSheet(`<div class="sheet-hdr"><h2 class="ttl">${c.i!=null?'Edit':'Add'} Checklist Item</h2><button class="iconbtn" style="margin-left:auto" onclick="closeSheet()">${ic('x')}</button></div><div class="sheet-body"><div class="field"><label>Item <span class="req">*</span></label><input id="chkL" class="input" placeholder="e.g. Food Checked" value="${esc(c.label)}" oninput="_chk.label=this.value"/></div><div class="field"><label>Type</label><div class="chip-row"><button class="chip ${!c.mandatory?'active':''}" onclick="_chk.mandatory=false;renderChk()">Optional</button><button class="chip ${c.mandatory?'active':''}" onclick="_chk.mandatory=true;renderChk()">Required</button></div></div><button class="cta" onclick="saveChk()">${c.i!=null?'Save':'Add Item'}</button></div>`);setTimeout(()=>{const e=$('#chkL');if(e&&c.i==null)e.focus();},80);}
+function saveChk(){const c=_chk;if(!c.label.trim()){toast('Enter an item');return;}const items=STATE.editor.checklist.items;if(c.i!=null)items[c.i]={id:items[c.i].id,label:c.label,mandatory:c.mandatory};else items.push({id:uid('c'),label:c.label,mandatory:c.mandatory});closeSheet();renderEditor();}
+
+/* Entities card */
+function edEntities(d){const ents=d.entityIds.map(findEnt).filter(Boolean);
+  const sum=ents.length?`${entLabel(d.entityType)} · `+ents.slice(0,2).map(e=>e.name).join(', ')+(ents.length>2?` +${ents.length-2}`:''):'Tap + to select entities';
+  return cfg('entities','paw','Entity',sum,ents.length,'','entPickOpen()');
+}
+function edRemoveEnt(id){STATE.editor.entityIds=STATE.editor.entityIds.filter(x=>x!==id);renderEditor();}
+function entPickOpen(){const d=STATE.editor;STATE.entPick={type:d.entityType||'species',sel:d.entityIds.slice(),q:'',exp:false};nav('entpick');}
+function renderEntPick(){const p=STATE.entPick;const list=(ENTITIES[p.type]||[]).filter(e=>!p.q||(e.name+(e.sub||'')).toLowerCase().includes(p.q.toLowerCase()));
+  const head=`<div class="teal-hd"><div class="topline"><button class="iconbtn" onclick="back()">${ic('back')}</button><div class="grow"><h1 style="font-size:20px">Select Entity</h1></div></div></div>`;
+  const body=`<div class="body" style="padding-top:14px;padding-bottom:16px">
+    <div class="chip-row">${ENTITY_TYPES.map(e=>`<button class="chip cat-chip ${p.type===e.key?'active':''}" onclick="entPickType('${e.key}')">${e.label}</button>`).join('')}</div>
+    <div class="search">${ic('search')}<input placeholder="Search ${entLabel(p.type).toLowerCase()}" value="${esc(p.q)}" oninput="entPickSearch(this.value)"/></div>
+    <div class="gap8">${list.map(e=>{const sel=p.sel.includes(e.id);return `<div class="select-row ${sel?'sel':''}" onclick="entPickToggle('${e.id}')"><span class="echip" style="padding:0;background:none;border:0"><span class="ei" style="background:${ENT_COLOR[p.type]}">${ic(entType(p.type).icon)}</span></span><div class="grow"><div class="t">${esc(e.name)}</div>${e.sub?`<div class="s">${esc(e.sub)}</div>`:''}</div><span class="tick">${ic('check')}</span></div>`;}).join('')||`<div class="empty"><div class="ico">${ic('search')}</div><h3>No ${entLabel(p.type).toLowerCase()} found</h3><p>Try another type or search term.</p></div>`}</div>
+  </div>`;
+  const sels=p.sel.map(findEnt).filter(Boolean);
+  const footer=`<div class="selfooter">${p.exp&&sels.length?`<div class="pills">${sels.map(e=>`<span class="sel-pill">${esc(e.name)}<span class="x" onclick="entPickToggle('${e.id}')">${ic('x')}</span></span>`).join('')}</div>`:''}
+    <div class="bar"><div class="cnt" onclick="entPickExp()">${p.sel.length} Selected${sels.length?` ${ic(p.exp?'up':'down')}`:''}</div>
+    <button class="addbtn" ${p.sel.length?'':'disabled'} onclick="entPickAdd()">Add</button></div></div>`;
+  screenEl().innerHTML=head+body+footer;}
+function entPickType(k){const p=STATE.entPick;if(p.type!==k){p.type=k;p.sel=[];}renderEntPick();}
+function entPickSearch(v){STATE.entPick.q=v;renderEntPick();const i=screenEl().querySelector('.search input');if(i){i.focus();i.setSelectionRange(v.length,v.length);}}
+function entPickToggle(id){const s=STATE.entPick.sel,i=s.indexOf(id);i>=0?s.splice(i,1):s.push(id);renderEntPick();}
+function entPickExp(){STATE.entPick.exp=!STATE.entPick.exp;renderEntPick();}
+function entPickAdd(){const p=STATE.entPick;if(!p.sel.length)return;STATE.editor.entityType=p.type;STATE.editor.entityIds=p.sel.slice();const n=p.sel.length;back();toast(n+' '+entLabel(p.type).toLowerCase()+' added');}
+
+/* Users card */
+function edUsers(d){const us=d.userIds.map(id=>USERS.find(u=>u.id===id)).filter(Boolean);
+  const sum=us.length?us.slice(0,3).map(shortName).join(', ')+(us.length>3?` +${us.length-3}`:''):'Tag responsible staff for notifications';
+  const body=us.length?`<div style="display:flex;flex-wrap:wrap;gap:8px">${us.map(u=>`<span class="avatar-chip">${avatar(u,'sm')}${shortName(u)}<span class="x" onclick="usrToggle('${u.id}')">${ic('x')}</span></span>`).join('')}</div>`:`<div class="hint">Tap ${'+'} to tag responsible staff.</div>`;
+  return cfg('users','users','Responsible Users',sum,us.length,body,'usrSheet()');
+}
+function usrSheet(){const d=STATE.editor;openSheet(`<div class="sheet-hdr"><div class="grow"><h2 class="ttl">Tag Users</h2><div class="hint">${d.userIds.length} selected</div></div><button class="iconbtn" onclick="closeSheet()">${ic('x')}</button></div><div class="sheet-body">${USER_ROLES.map(role=>{const us=USERS.filter(u=>u.role===role);if(!us.length)return '';return `<div class="sub-label">${role}</div><div class="gap8">${us.map(u=>{const sel=d.userIds.includes(u.id);return `<div class="select-row ${sel?'sel':''}" onclick="usrToggle('${u.id}')">${avatar(u)}<div class="grow"><div class="t">${u.name}</div><div class="s">${u.role}</div></div><span class="tick radio">${ic('check')}</span></div>`;}).join('')}</div>`;}).join('')}<button class="cta" onclick="closeSheet();renderEditor()">Done</button></div>`);}
+function usrToggle(id){const a=STATE.editor.userIds,i=a.indexOf(id);i>=0?a.splice(i,1):a.push(id);if($('#scrim').classList.contains('open'))usrSheet();else renderEditor();}
+
+/* Schedule card */
+function edSchedule(d){const s=d.schedule;
+  const sum=s.enabled?`${s.frequency} · from ${fmtDate(s.start)||'set date'}`:'Not scheduled — enable to set dates';
+  const body=`<div class="flexbtw"><div><div style="font:600 14px var(--font);color:var(--on-secondary-cont)">Enable schedule</div><div class="hint">Auto-creates a Follow-up when scheduled</div></div><label class="toggle"><input type="checkbox" ${s.enabled?'checked':''} onchange="STATE.editor.schedule.enabled=this.checked;renderEditor()"><span class="track"></span><span class="knob"></span></label></div>
+    ${s.enabled?`<div style="display:flex;gap:10px;margin-top:14px"><div class="field" style="flex:1;margin:0"><label>Start Date</label><input type="date" class="input" value="${s.start}" onchange="STATE.editor.schedule.start=this.value;renderEditor()"/></div><div class="field" style="flex:1;margin:0"><label>Due Date</label><input type="date" class="input" value="${s.due}" onchange="STATE.editor.schedule.due=this.value"/></div></div>
+      <div class="field"><label>Frequency</label><div class="chip-row">${FREQS.map(f=>`<button class="chip ${s.frequency===f?'active':''}" onclick="STATE.editor.schedule.frequency='${f}';renderEditor()">${f}</button>`).join('')}</div></div>
+      <div class="field"><label>Reminders</label><div class="chip-row" style="flex-wrap:wrap">${REMINDERS.map(r=>{const on=s.reminders.includes(r);return `<button class="chip ${on?'active':''}" onclick="schRem('${r}')">${ic('bell')} ${r}</button>`;}).join('')}</div></div>
+      <div class="banner info" style="margin-top:4px"><div>${ic('info')}</div><div>This assessment will automatically appear in the <b>Follow-up module</b> on its start date.</div></div>`:''}`;
+  return cfg('schedule','calendar2','Schedule',sum,s.enabled,body);
+}
+function schRem(r){const a=STATE.editor.schedule.reminders,i=a.indexOf(r);i>=0?a.splice(i,1):a.push(r);renderEditor();}
+
+/* review (readiness) */
+function edReview(d){const ents=d.entityIds.length,us=d.userIds.length;
+  return `<div class="eyebrow"><span>Summary</span></div><div class="review">
+    <div class="rt">${ic('sparkles')} ${esc(d.name)||'Untitled assessment'}</div>
+    <div class="grid"><div class="rc"><div class="n">${d.sections.length}</div><div class="l">Sections</div></div><div class="rc"><div class="n">${tItems(d)}</div><div class="l">Items</div></div><div class="rc"><div class="n">${d.checklist.items.length}</div><div class="l">Checklist</div></div></div>
+    <div class="rl"><span>Entities</span><b>${ents?`${ents} selected`:'None'}</b></div>
+    <div class="rl"><span>Responsible users</span><b>${us?`${us} tagged`:'None'}</b></div>
+    <div class="rl"><span>Schedule</span><b>${d.schedule.enabled?`${d.schedule.frequency}`:'Not scheduled'}</b></div>
+  </div>`;
+}
+
+/* review & publish sheet */
+function openReview(){const d=STATE.editor;if(!d.name.trim()){toast('Add a template name first');const i=screenEl().querySelector('.doc-title');if(i)i.focus();return;}
+  openSheet(`<div class="sheet-hdr"><h2 class="ttl">Review & Publish</h2><button class="iconbtn" style="margin-left:auto" onclick="closeSheet()">${ic('x')}</button></div><div class="sheet-body">
+    ${(d._mode==='edit'&&d._wasPublished)?`<div class="banner"><div>${ic('branch')}</div><div>Publishing saves this as <b>v${d._forkVersion}</b>; completed assessments keep v${d.version}.</div></div>`:''}
+    <div class="card"><div class="flexbtw" style="margin-bottom:8px"><div><div style="font:600 16px var(--font);color:var(--neutral-primary)">${esc(d.name)}</div><div class="mt muted" style="font-size:12px">${d.category} · ${entLabel(d.entityType)}</div></div>${statusPill(d.status)}</div><p class="descline">${esc(d.desc)||'<span class="muted">No description</span>'}</p></div>
+    <div class="review" style="border-radius:var(--r-lg)"><div class="grid" style="margin-top:0"><div class="rc"><div class="n">${d.sections.length}</div><div class="l">Sections</div></div><div class="rc"><div class="n">${tItems(d)}</div><div class="l">Items</div></div><div class="rc"><div class="n">${d.checklist.items.length}</div><div class="l">Checklist</div></div></div>
+      <div class="rl"><span>Entities · Users</span><b>${d.entityIds.length} · ${d.userIds.length}</b></div><div class="rl"><span>Schedule</span><b>${d.schedule.enabled?d.schedule.frequency:'Not scheduled'}</b></div></div>
+    ${tItems(d)?'':`<div class="banner"><div>${ic('info')}</div><div>This template has no assessment items yet. You can still save it as a draft.</div></div>`}
+    <button class="cta" onclick="publishT()">${ic('check')} Publish Welfare Assessment</button>
+    <button class="btn-ghost" onclick="saveDraft()">Save as Draft</button></div>`);}
+function commit(status){const d=STATE.editor,clean=JSON.parse(JSON.stringify(d));['_mode','_origId','_wasPublished','_forkVersion','_descOpen','_ui'].forEach(k=>delete clean[k]);clean.sections.forEach(s=>delete s._open);clean.status=status;clean.updated=todayStr();clean.assignments=clean.entityIds.length||d.assignments||0;
+  if(d._mode==='edit'){if(d._wasPublished&&status==='active')clean.version=d._forkVersion;clean.id=d._origId;const i=TEMPLATES.findIndex(t=>t.id===d._origId);if(i>=0)TEMPLATES[i]=clean;}else TEMPLATES.unshift(clean);
+  STATE.editor=null;closeSheet();go('home');}
+function saveDraft(){if(!STATE.editor.name.trim()){toast('Add a template name first');return;}commit('draft');toast('Saved as draft');}
+function publishT(){const d=STATE.editor;commit('active');toast(d._mode==='edit'&&d._wasPublished?`Published v${d._forkVersion}`:'Welfare assessment published');}
+
+/* ===================== ASSIGN (re-assign existing) ===================== */
+const ASTEPS=['Entity','Users','Schedule','Summary'];
+function startAssign(id){const t=TEMPLATES.find(x=>x.id===id);STATE.assign={tId:id,tName:t.name,step:0,entityType:t.entityType,entityIds:[],userIds:[],schedule:{start:'',due:'',frequency:'One Time',reminders:[],followup:false}};closeSheet();nav('assign');}
+function renderAssign(){const a=STATE.assign;
+  const head=`<div class="edhead"><div class="row"><button class="iconbtn" onclick="exitAssign()">${ic('x')}</button><div class="grow"><div class="eyb">Assign · ${esc(a.tName)}</div><div style="font:600 16px var(--font);color:var(--neutral-primary)">${ASTEPS[a.step]}</div></div></div><div class="ed-prog"><i style="width:${(a.step+1)/4*100}%"></i></div></div>`;
+  let body,foot;
+  if(a.step===0){body=asgEntity(a);foot=asgFoot(a,a.entityIds.length>0);}
+  else if(a.step===1){body=asgUsers(a);foot=asgFoot(a,a.userIds.length>0);}
+  else if(a.step===2){body=asgSchedule(a);foot=asgFoot(a,!!a.schedule.start);}
+  else{body=asgSummary(a);foot=`<div class="footbar"><button class="btn-ghost" onclick="asgStep(2)">Back</button><button class="cta grow2" onclick="submitAssign()">${ic('check')} Schedule</button></div>`;}
+  screenEl().innerHTML=head+`<div class="body" style="padding-bottom:88px">${body}</div>`+foot;
+}
+function asgFoot(a,ok){return `<div class="footbar">${a.step>0?`<button class="btn-ghost" onclick="asgStep(${a.step-1})">Back</button>`:''}<button class="cta grow2 ${ok?'':'disabled'}" ${ok?'':'disabled'} onclick="asgNext()">Continue</button></div>`;}
+function asgStep(n){STATE.assign.step=n;renderAssign();} function asgNext(){STATE.assign.step++;renderAssign();}
+function exitAssign(){openSheet(`<div class="sheet-hdr"><h2 class="ttl">Cancel assignment?</h2><button class="iconbtn" style="margin-left:auto" onclick="closeSheet()">${ic('x')}</button></div><div class="sheet-body"><button class="btn-ghost danger" onclick="closeSheet();STATE.assign=null;go('home')">Discard</button><button class="cta" onclick="closeSheet()">Keep editing</button></div>`);}
+function asgEntity(a){const list=ENTITIES[a.entityType]||[];return `<div class="field"><label>Entity Type</label><div class="chip-row">${ENTITY_TYPES.map(e=>`<button class="chip ${a.entityType===e.key?'active':''}" onclick="asgEntType('${e.key}')">${e.label}</button>`).join('')}</div></div><div class="flexbtw" style="margin:14px 2px 8px"><span class="sub-label" style="margin:0">${a.entityIds.length} selected</span><span class="add-link" onclick="asgAll()">Select all</span></div><div class="gap8">${list.map(e=>{const sel=a.entityIds.includes(e.id);return `<div class="select-row ${sel?'sel':''}" onclick="asgEnt('${e.id}')"><span class="ei" style="width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;background:${ENT_COLOR[a.entityType]}">${ic(entType(a.entityType).icon)}</span><div class="grow"><div class="t">${e.name}</div><div class="s">${e.sub||''}</div></div><span class="tick">${ic('check')}</span></div>`;}).join('')}</div>`;}
+function asgEntType(k){STATE.assign.entityType=k;STATE.assign.entityIds=[];renderAssign();}
+function asgEnt(id){const a=STATE.assign,i=a.entityIds.indexOf(id);i>=0?a.entityIds.splice(i,1):a.entityIds.push(id);renderAssign();}
+function asgAll(){const a=STATE.assign,list=ENTITIES[a.entityType];a.entityIds=a.entityIds.length===list.length?[]:list.map(e=>e.id);renderAssign();}
+function asgUsers(a){const chips=a.userIds.length?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">${a.userIds.map(id=>{const u=USERS.find(x=>x.id===id);return `<span class="avatar-chip">${avatar(u,'sm')}${shortName(u)}<span class="x" onclick="asgUsr('${id}')">${ic('x')}</span></span>`;}).join('')}</div>`:'';return `<div class="sub-label" style="margin-top:0">Assigned · ${a.userIds.length}</div>${chips}${USER_ROLES.map(role=>{const us=USERS.filter(u=>u.role===role);if(!us.length)return '';return `<div class="sub-label">${role}</div><div class="gap8">${us.map(u=>{const sel=a.userIds.includes(u.id);return `<div class="select-row ${sel?'sel':''}" onclick="asgUsr('${u.id}')">${avatar(u)}<div class="grow"><div class="t">${u.name}</div><div class="s">${u.role}</div></div><span class="tick radio">${ic('check')}</span></div>`;}).join('')}</div>`;}).join('')}`;}
+function asgUsr(id){const a=STATE.assign,i=a.userIds.indexOf(id);i>=0?a.userIds.splice(i,1):a.userIds.push(id);renderAssign();}
+function asgSchedule(a){const s=a.schedule;return `<div class="card"><div class="field" style="margin:0"><label>Start Date <span class="req">*</span></label><input type="date" class="input" value="${s.start}" onchange="STATE.assign.schedule.start=this.value;renderAssign()"/></div><div class="field"><label>Due Date</label><input type="date" class="input" value="${s.due}" onchange="STATE.assign.schedule.due=this.value"/></div></div><div class="card"><div class="field" style="margin:0"><label>Frequency</label><div class="chip-row">${FREQS.map(f=>`<button class="chip ${s.frequency===f?'active':''}" onclick="STATE.assign.schedule.frequency='${f}';renderAssign()">${f}</button>`).join('')}</div></div><div class="field"><label>Reminders</label><div class="chip-row" style="flex-wrap:wrap">${REMINDERS.map(r=>{const on=s.reminders.includes(r);return `<button class="chip ${on?'active':''}" onclick="asgRem('${r}')">${ic('bell')} ${r}</button>`;}).join('')}</div></div></div><div class="card"><div class="flexbtw"><div><div style="font:600 14px var(--font);color:var(--on-secondary-cont)">Auto Follow-up</div><div class="hint">Appears in the Follow-up module</div></div><label class="toggle"><input type="checkbox" ${s.followup?'checked':''} onchange="STATE.assign.schedule.followup=this.checked"><span class="track"></span><span class="knob"></span></label></div></div>`;}
+function asgRem(r){const a=STATE.assign.schedule.reminders,i=a.indexOf(r);i>=0?a.splice(i,1):a.push(r);renderAssign();}
+function asgSummary(a){const ents=a.entityIds.map(id=>(ENTITIES[a.entityType].find(e=>e.id===id)||{}).name).filter(Boolean),s=a.schedule;return `<div class="card"><div style="font:600 16px var(--font);color:var(--neutral-primary);margin-bottom:8px">${esc(a.tName)}</div><div class="sum-row"><span class="k">Entity Type</span><span class="v">${entLabel(a.entityType)}</span></div><div class="sum-row"><span class="k">Entities</span><span class="v">${ents.length} · ${ents.slice(0,2).join(', ')}${ents.length>2?` +${ents.length-2}`:''}</span></div></div><div class="card"><div style="font:600 15px var(--font);color:var(--neutral-primary);margin-bottom:10px">Users</div><div style="display:flex;gap:8px;flex-wrap:wrap">${a.userIds.map(id=>{const u=USERS.find(x=>x.id===id);return `<span class="avatar-chip">${avatar(u,'sm')}${shortName(u)}</span>`;}).join('')||'<span class="muted">None</span>'}</div></div><div class="card"><div style="font:600 15px var(--font);color:var(--neutral-primary);margin-bottom:6px">Schedule</div><div class="sum-row"><span class="k">Start</span><span class="v">${fmtDate(s.start)}</span></div><div class="sum-row"><span class="k">Frequency</span><span class="v">${s.frequency}</span></div><div class="sum-row"><span class="k">Reminders</span><span class="v">${s.reminders.join(', ')||'None'}</span></div><div class="sum-row"><span class="k">Auto Follow-up</span><span class="v">${s.followup?'Enabled':'Disabled'}</span></div></div>`;}
+function submitAssign(){const t=TEMPLATES.find(x=>x.id===STATE.assign.tId);if(t){t.assignments+=STATE.assign.entityIds.length||1;t.entityType=STATE.assign.entityType;t.entityIds=STATE.assign.entityIds.slice();t.userIds=STATE.assign.userIds.slice();t.schedule=Object.assign({enabled:true},STATE.assign.schedule);}STATE.assign=null;go('home');toast('Assessment scheduled');}
+
+/* ===================== ROUTER ===================== */
+function render(){closeSheet();({home:renderHome,detail:renderDetail,editor:renderEditor,assign:renderAssign,library:renderLibrary,entpick:renderEntPick}[STATE.view]||renderHome)();const b=screenEl().querySelector('.body');if(b&&STATE.view!=='editor'&&STATE.view!=='library'&&STATE.view!=='entpick')b.scrollTo(0,0);}
+render();
+</script>
+<!-- agentation: mount the visual-feedback toolbar (bottom-right) -->
+<script type="module">
+  import React from 'react';
+  import { createRoot } from 'react-dom/client';
+  import { Agentation } from 'agentation';
+  const mount = document.createElement('div');
+  mount.id = 'agentation-root';
+  document.body.appendChild(mount);
+  // move toolbar to bottom-LEFT so it doesn't sit under the app's green FAB
+  const css = document.createElement('style');
+  css.textContent = '.ag-toolbar{left:16px!important;right:auto!important;z-index:2147483647!important;}';
+  document.head.appendChild(css);
+  createRoot(mount).render(React.createElement(Agentation, { copyToClipboard: true, className: 'ag-toolbar' }));
+</script>
+</body>
+</html>
